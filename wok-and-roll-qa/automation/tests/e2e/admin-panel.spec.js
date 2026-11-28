@@ -1,16 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
-// The admin panel (api-contract.md v1.11): its own login at /admin/login and sections by role.
-// The texts are British English: the language is chosen before the page loads.
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!sessionStorage.getItem('qa-language-set')) {
-      localStorage.setItem('selectedLanguage', 'en-GB');
-      sessionStorage.setItem('qa-language-set', '1');
-    }
-  });
-});
+// The admin panel (api-contract.md v1.3, §3.20): its own login at /admin/login and sections by
+// role. The texts are British English, the language of the first visit.
 
 async function logIn(page, email, password) {
   await page.getByLabel('Email').fill(email);
@@ -42,13 +33,13 @@ test('an admin logs in to the panel and sees the overview, every order and one o
   ]);
   await expect(panelNav(page).getByRole('link', { name: 'Orders', exact: true })).toHaveAttribute('aria-current', 'page');
 
-  // every row of the filtered list is in Georgia
-  await page.getByLabel('Country').selectOption('GEO');
+  // every row of the filtered list is in the United Kingdom
+  await page.getByLabel('Country').selectOption('GBR');
   const table = page.getByRole('table', { name: 'Orders, newest first' });
-  await expect(table.getByRole('row').nth(1)).toContainText('Georgia');
-  // the total in lari, with the sign of the currency, never its code
-  await expect(table.getByRole('row').nth(1)).toContainText(/₾\d+\.\d{2}/);
-  await expect(table.getByRole('row').nth(1)).not.toContainText('GEL');
+  await expect(table.getByRole('row').nth(1)).toContainText('United Kingdom');
+  // the total in pounds, with the sign of the currency, never its code
+  await expect(table.getByRole('row').nth(1)).toContainText(/£\d+\.\d{2}/);
+  await expect(table.getByRole('row').nth(1)).not.toContainText('GBP');
 
   // one order: its details and its receipt
   const number = (await table.getByRole('row').nth(1).getByRole('link').textContent()).trim();

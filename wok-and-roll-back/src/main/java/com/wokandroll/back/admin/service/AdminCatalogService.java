@@ -12,8 +12,8 @@ import com.wokandroll.back.admin.repository.AdminCatalogRepository;
 import com.wokandroll.back.admin.repository.AdminCatalogRepository.Portion;
 import com.wokandroll.back.common.error.ApiException;
 import com.wokandroll.back.common.error.NotFoundException;
-import com.wokandroll.back.common.web.PageRequest;
-import com.wokandroll.back.common.web.PageResponse;
+import com.wokandroll.back.common.web.Page;
+import com.wokandroll.back.common.web.PageToken;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,9 +38,8 @@ public class AdminCatalogService {
     this.repository = repository;
   }
 
-  public PageResponse<AdminProductResponse> products(String country, PageRequest page) {
-    return PageResponse.of(
-        repository.findProducts(country, page.pageSize() + 1, page.offset()), page);
+  public Page<AdminProductResponse> products(String country, PageToken page) {
+    return page(repository.findProducts(country, page.pageSize() + 1, page.offset()), page);
   }
 
   public AdminProductResponse product(long id, String country) {
@@ -266,5 +265,12 @@ public class AdminCatalogService {
             HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Request validation failed", fields);
       }
     }
+  }
+
+  /** One page from rows read with one extra row, as MyOrdersService does (Nodir's paging). */
+  private static <T> Page<T> page(List<T> rowsPlusOne, PageToken token) {
+    boolean hasMore = rowsPlusOne.size() > token.pageSize();
+    List<T> items = hasMore ? rowsPlusOne.subList(0, token.pageSize()) : rowsPlusOne;
+    return new Page<>(List.copyOf(items), token.next(hasMore));
   }
 }

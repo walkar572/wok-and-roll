@@ -17,3 +17,12 @@ Date | What changed in the plan | Why | Who approved | Link
 - 14 Nov: The acceptance line "Thresholds are in the local currency" moved from #50 to #55, where the discount is built. Approved by Maksudbek.
 - 14 Nov: The Stage 3–4 contract was planned for Fri 13 Nov (contract v1.0, §11). Contract v1.1 is ready on Sat 14 Nov and is agreed at Sprint 3 planning on Mon 16 Nov. Refs #142
 - 14 Nov: #117 and #120 moved from Serhii to Maksudbek to free Serhii for checkout in Sprint 3. Approved by Maksudbek.
+- 22 Nov: Bugs #200, #213 and #214 were added to Sprint 3 and moved to Done without the QA step, to finish them inside the sprint. The fix (#236) was checked on a build of dev at 320, 768 and 1200 px: 16 of 16 checks passed. Approved by Maksudbek. Refs #200, #213, #214
+- 22 Nov: Maksudbek finished Serhii's checkout pull requests (#209 to #212, merged in #208), because Serhii could not work at the end of the sprint. The owner of each card stays the same. Approved by Maksudbek. Refs #156, #157, #158, #159, #160, #161
+- 23 Nov: Maksudbek added the missing SecurityConfig line (/api/v1/cafes as a public GET) to #223 and #224, which waited for it since 17 Nov, and merged both. Abdulaziz stays the owner. Approved by Maksudbek. Refs #146, #148
+- 23 Nov: Maksudbek wrote the time-slot API tests (PR #239), so Khumoyunmirzo can start the E2E checkout tests (#169). Khumoyunmirzo stays the owner and reviews the PR. Approved by Maksudbek. Refs #168
+- 23 Nov: Scope added in Sprint 4: orders call SlotService.reserve and the temporary JdbcSlotReservations is deleted (Timur, 2 points, ready for review Wed 25 Nov 20:00). Approved by Maksudbek. Refs #148, #238
+- 24 Nov: #55, #56 and #57 moved back to the Stage 3 milestone. They are base checkout stories of Epic #5, not bonus work; they had been moved to Stage 4 on 22 and 23 Nov. They stay in Sprint 4 as Sprint 3 carry-over. Approved by Maksudbek. Refs #5
+- 24 Nov: Epic #3 "Done when" changed from "CI is green on main" to dev, because main gets the code only with the v1.0 release (#72). The epic is closed. Approved by Maksudbek. Refs #3
+- 24 Nov: Sprint 4 ready-for-review deadline moved from Wed 25 Nov 20:00 to Thu 26 Nov 14:00; merge and feature freeze stay Thu 26 Nov 20:00. Approved by Maksudbek.
+- 26 Nov: Open Sprint 3 cards (#48, #58, #59, #60, #155, #165, #166, #167) moved to Sprint 4 because they were not finished in Sprint 3. Approved by Maksudbek.

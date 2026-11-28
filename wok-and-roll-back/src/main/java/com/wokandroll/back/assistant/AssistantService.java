@@ -85,13 +85,15 @@ public class AssistantService {
   /** How an answer ended: the dish cards to show under it. */
   public record Answer(List<ProductResponse> dishes, boolean refused) {}
 
+  /** Off without an API key, and also when the site has used up the questions of today. */
   public StatusResponse status() {
-    return new StatusResponse(model.available(), model.model());
+    return new StatusResponse(model.available() && !limiter.dayOver(), model.model());
   }
 
   /**
-   * Checks a question before the answer starts streaming: 503 without an API key, 400 when the
-   * conversation is not valid, 429 when this IP asked too often.
+   * Checks a question before the answer starts streaming: 503 without an API key or when the site
+   * has used up the questions of today, 400 when the conversation is not valid, 429 when this IP
+   * asked too often.
    */
   public Chat prepare(ChatRequest request, String ip) {
     if (!model.available()) {
@@ -100,6 +102,12 @@ public class AssistantService {
     }
     List<Turn> turns = turns(request.messages());
     long wait = limiter.tryAcquire(ip);
+    if (wait == AssistantRateLimiter.DAY_OVER) {
+      throw new ApiException(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          UNAVAILABLE,
+          "Panko has answered all the questions of today. Please come back tomorrow");
+    }
     if (wait > 0) {
       throw new TooManyMessagesException(wait);
     }

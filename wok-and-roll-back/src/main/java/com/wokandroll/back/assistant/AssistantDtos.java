@@ -29,7 +29,7 @@ public final class AssistantDtos {
   /** GET /assistant: is the AI chat switched on on this server. */
   public record StatusResponse(
       @Schema(description = "false when the server has no ANTHROPIC_API_KEY") boolean enabled,
-      @Schema(example = "claude-opus-5-5", nullable = true) String model) {}
+      @Schema(example = "claude-haiku-5-5", nullable = true) String model) {}
 
   /** One message of the conversation, as the browser keeps it. */
   public record ChatMessage(

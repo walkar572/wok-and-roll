@@ -2,8 +2,8 @@ package com.wokandroll.back.staff;
 
 import com.wokandroll.back.auth.SecurityConfig;
 import com.wokandroll.back.common.error.ErrorResponse;
-import com.wokandroll.back.common.web.PageRequest;
-import com.wokandroll.back.common.web.PageResponse;
+import com.wokandroll.back.common.web.Page;
+import com.wokandroll.back.common.web.PageToken;
 import com.wokandroll.back.order.dto.OrderResponse;
 import com.wokandroll.back.staff.StaffDtos.StaffBookingResponse;
 import com.wokandroll.back.staff.StaffDtos.StaffOrderResponse;
@@ -51,15 +51,15 @@ public class StaffController {
   @Operation(
       summary = "Orders of a café for a date, by slot",
       security = @SecurityRequirement(name = SecurityConfig.BEARER))
-  public PageResponse<StaffOrderResponse> orders(
+  public Page<StaffOrderResponse> orders(
       @Parameter(example = "1") @RequestParam long cafeId,
       @Parameter(example = "2026-11-20")
           @RequestParam
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate date,
-      @RequestParam(required = false) Integer pageSize,
+      @RequestParam(required = false) String pageSize,
       @RequestParam(required = false) String pageToken) {
-    return service.orders(cafeId, date, PageRequest.of(pageSize, pageToken));
+    return service.orders(cafeId, date, PageToken.of(pageSize, pageToken));
   }
 
   @PatchMapping("/orders/{orderNumber}")

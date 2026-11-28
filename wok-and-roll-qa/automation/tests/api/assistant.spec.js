@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const apiBaseUrl = process.env.API_BASE_URL || 'http://127.0.0.1:8080';
 
-// Panko's chat API (contract v1.14, section 3.21). Only the answers that never reach the AI are
+// Panko's chat API (contract v1.3, section 3.21). Only the answers that never reach the AI are
 // checked here, so the tests cost nothing and do not depend on an API key.
 
 const question = (overrides = {}) => ({

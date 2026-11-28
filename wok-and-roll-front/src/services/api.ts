@@ -12,7 +12,7 @@ export interface Country {
   currency: string;
   vatRate: number;
   timeZone: string;
-  /** Cities with a café (contract v1.9), A to Z; the guest chooses one of them. */
+  /** Cities with a café (contract v1.3), A to Z; the guest chooses one of them. */
   cities: string[];
 }
 
@@ -36,13 +36,13 @@ export interface Product {
   currency: string;
   inStock: boolean;
   hasModifiers: boolean;
-  /** A set (contract v1.10): its dishes one by one in this country; null for a dish. */
+  /** A set (contract v1.3): its dishes one by one in this country; null for a dish. */
   regularPrice: number | null;
   /** The dishes of a set in their order; empty for a dish. */
   setItems: SetItem[];
-  /** Contract v1.16: no meat, fish or seafood (read from the ingredients on the server). */
+  /** Contract v1.3: no meat, fish or seafood (read from the ingredients on the server). */
   vegetarian: boolean;
-  /** Contract v1.16: spicy (chili, spicy sauce, kimchi). */
+  /** Contract v1.3: spicy (chili, spicy sauce, kimchi). */
   spicy: boolean;
 }
 
@@ -99,7 +99,7 @@ export interface CartQuote {
   total: number;
 }
 
-/** WGS 84 degrees of a café on the map (contract v1.7). */
+/** WGS 84 degrees of a café on the map (contract v1.3). */
 export interface CafeLocation {
   latitude: number;
   longitude: number;
@@ -109,7 +109,7 @@ export interface Cafe {
   id: number;
   country: CountryCode;
   name: string;
-  /** English, as in the address (contract v1.9). */
+  /** English, as in the address (contract v1.3). */
   city: string;
   address: string;
   phone: string | null;
@@ -175,6 +175,23 @@ export interface OrderResponse extends Omit<CartQuote, 'scenario'> {
   deliveryAddress: string | null;
   contactName: string;
   contactPhone: string;
+  /** The online payment (contract §3.22); UNPAID: paid at the café or to the courier. */
+  payment: OrderPayment;
+}
+
+export interface OrderPayment {
+  status: 'UNPAID' | 'PAID';
+  paidAt: string | null;
+  cardBrand: string | null;
+  cardLast4: string | null;
+}
+
+/** A test card of the demo payment (§3.22); it goes to the server once and is not kept. */
+export interface PaymentCard {
+  cardholder: string;
+  cardNumber: string;
+  expiry: string;
+  cvc: string;
 }
 
 export class ApiRequestError extends Error {
@@ -504,6 +521,20 @@ export function parseOrderResponse(value: unknown): OrderResponse {
     deliveryAddress: value.deliveryAddress,
     contactName: value.contactName,
     contactPhone: value.contactPhone,
+    payment: parseOrderPayment(value.payment),
+  };
+}
+
+const UNPAID: OrderPayment = { status: 'UNPAID', paidAt: null, cardBrand: null, cardLast4: null };
+
+/** The payment of an order; an older server has none, which means not paid online. */
+export function parseOrderPayment(value: unknown): OrderPayment {
+  if (!isRecord(value) || value.status !== 'PAID') return UNPAID;
+  return {
+    status: 'PAID',
+    paidAt: typeof value.paidAt === 'string' ? value.paidAt : null,
+    cardBrand: typeof value.cardBrand === 'string' ? value.cardBrand : null,
+    cardLast4: typeof value.cardLast4 === 'string' ? value.cardLast4 : null,
   };
 }
 
@@ -643,7 +674,7 @@ export function parseProduct(item: unknown): Product {
     hasModifiers: item.hasModifiers,
     regularPrice: typeof item.regularPrice === 'number' ? item.regularPrice : null,
     setItems: Array.isArray(item.setItems) ? item.setItems.map(parseSetItem) : [],
-    // v1.16; an older server has no marks, so the dish just shows none
+    // v1.3; an older server has no marks, so the dish just shows none
     vegetarian: item.vegetarian === true,
     spicy: item.spicy === true,
   };
@@ -918,7 +949,34 @@ export async function placeOrder(
   );
 }
 
-/** Money in the format of the interface language (176 249,50 soʻm, ¥31.00), always 2 decimals. */
+/**
+ * Pays an order with a test card (demo, contract §3.22): no money moves. Errors: 400 with the
+ * fields of the card, 402 PAYMENT_DECLINED, 409 ALREADY_PAID or ORDER_NOT_PAYABLE.
+ */
+export async function payOrder(orderNumber: string, card: PaymentCard): Promise<OrderPayment> {
+  if (USE_API_MOCKS) {
+    return {
+      status: 'PAID',
+      paidAt: new Date().toISOString(),
+      cardBrand: 'VISA',
+      cardLast4: card.cardNumber.replace(/\D/g, '').slice(-4),
+    };
+  }
+  const value = await requestJson(
+    `/api/v1/orders/${encodeURIComponent(orderNumber)}/payment`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(card) },
+    200,
+  );
+  if (!isRecord(value) || value.paymentStatus !== 'PAID') {
+    throw new Error('Payment API returned an invalid response.');
+  }
+  return parseOrderPayment({ ...value, status: value.paymentStatus });
+}
+
+/**
+ * Money in the format of the interface language, with the sign of the currency and 2 decimals:
+ * "£9.95", "$12.99", "2 590,00 ₸"; the sum has no sign, so its name: "48,000.00 soʻm".
+ */
 export function formatPrice(amount: number, currency: string): string {
   return formatMoney(amount, currency, getLocale());
 }

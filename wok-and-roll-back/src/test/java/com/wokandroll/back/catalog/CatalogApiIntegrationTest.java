@@ -97,19 +97,19 @@ class CatalogApiIntegrationTest {
   void productsOfUzbekistanMatchTheSeed() throws Exception {
     mvc.perform(get("/api/v1/products").param("country", "UZB"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(30))
+        .andExpect(jsonPath("$.length()").value(31))
         .andExpect(jsonPath("$[0].name").value("Salmon avocado roll"))
         .andExpect(jsonPath("$[0].description").value("Salmon, avocado, cucumber."))
         .andExpect(jsonPath("$[0].pieces").value(8))
         .andExpect(jsonPath("$[0].weightGrams").value(250))
         .andExpect(jsonPath("$[0].volumeMl").value(nullValue()))
-        .andExpect(jsonPath("$[0].price").value(79000.00))
+        .andExpect(jsonPath("$[0].price").value(62.00))
         .andExpect(jsonPath("$[0].regularPrice").value(nullValue()))
         .andExpect(jsonPath("$[0].setItems.length()").value(0))
         .andExpect(jsonPath("$[1].name").value("Tuna nigiri"))
         .andExpect(jsonPath("$[1].inStock").value(false))
         .andExpect(jsonPath("$[3].name").value("Philadelphia roll"))
-        .andExpect(jsonPath("$[3].price").value(85000.00))
+        .andExpect(jsonPath("$[3].price").value(68.00))
         .andExpect(jsonPath("$[6].name").value("Salmon sashimi"))
         .andExpect(jsonPath("$[6].pieces").value(6))
         .andExpect(jsonPath("$[7].name").value("Wok & Roll set for two"))
@@ -121,25 +121,26 @@ class CatalogApiIntegrationTest {
         .andExpect(jsonPath("$[16].imageUrl").value("/images/teriyaki-noodles.png"))
         .andExpect(jsonPath("$[17].name").value("Chicken ramen"))
         .andExpect(jsonPath("$[17].hasModifiers").value(true))
-        .andExpect(jsonPath("$[23].name").value("Chili garlic peanuts"))
-        .andExpect(jsonPath("$[23].weightGrams").value(120))
-        .andExpect(jsonPath("$[24].name").value("Mochi ice cream"))
-        .andExpect(jsonPath("$[24].pieces").value(3))
-        .andExpect(jsonPath("$[27].name").value("Yuzu lemonade"))
-        .andExpect(jsonPath("$[27].weightGrams").value(nullValue()))
-        .andExpect(jsonPath("$[27].volumeMl").value(400))
-        .andExpect(jsonPath("$[29].name").value("Jasmine green tea"))
-        .andExpect(jsonPath("$[29].volumeMl").value(500));
+        .andExpect(jsonPath("$[21].name").value("Edamame"))
+        .andExpect(jsonPath("$[24].name").value("Chili garlic peanuts"))
+        .andExpect(jsonPath("$[24].weightGrams").value(120))
+        .andExpect(jsonPath("$[25].name").value("Mochi ice cream"))
+        .andExpect(jsonPath("$[25].pieces").value(3))
+        .andExpect(jsonPath("$[28].name").value("Yuzu lemonade"))
+        .andExpect(jsonPath("$[28].weightGrams").value(nullValue()))
+        .andExpect(jsonPath("$[28].volumeMl").value(400))
+        .andExpect(jsonPath("$[30].name").value("Jasmine green tea"))
+        .andExpect(jsonPath("$[30].volumeMl").value(500));
   }
 
-  // v1.10: a set has its dishes and their sum in the country next to its own, lower price.
+  // v1.3: a set has its dishes and their sum in the country next to its own, lower price.
   @Test
   void aSetShowsItsDishesAndWhatThemCostOneByOne() throws Exception {
     mvc.perform(get("/api/v1/products").param("country", "UZB"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[8].name").value("Philadelphia set"))
-        .andExpect(jsonPath("$[8].price").value(199000.00))
-        .andExpect(jsonPath("$[8].regularPrice").value(239000.00))
+        .andExpect(jsonPath("$[8].price").value(159.00))
+        .andExpect(jsonPath("$[8].regularPrice").value(191.00))
         .andExpect(jsonPath("$[8].pieces").value(24))
         .andExpect(jsonPath("$[8].setItems.length()").value(2))
         .andExpect(jsonPath("$[8].setItems[0].productId").value(productId("Philadelphia roll")))
@@ -148,10 +149,10 @@ class CatalogApiIntegrationTest {
         .andExpect(jsonPath("$[8].setItems[1].name").value("California roll"))
         .andExpect(jsonPath("$[8].setItems[1].quantity").value(1))
         .andExpect(jsonPath("$[7].name").value("Wok & Roll set for two"))
-        .andExpect(jsonPath("$[7].price").value(189000.00))
-        .andExpect(jsonPath("$[7].regularPrice").value(223000.00))
-        .andExpect(jsonPath("$[7].setItems[3].name").value("Jasmine green tea"))
-        .andExpect(jsonPath("$[7].setItems[3].quantity").value(2));
+        .andExpect(jsonPath("$[7].price").value(129.00))
+        .andExpect(jsonPath("$[7].regularPrice").value(149.00))
+        .andExpect(jsonPath("$[7].setItems.length()").value(3))
+        .andExpect(jsonPath("$[7].setItems[2].name").value("Gyoza"));
   }
 
   @Test
@@ -198,8 +199,8 @@ class CatalogApiIntegrationTest {
   void theModalOfASetHasItsDishesToo() throws Exception {
     mvc.perform(get("/api/v1/products/" + productId("Party set")).param("country", "USA"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.price").value(40.95))
-        .andExpect(jsonPath("$.regularPrice").value(50.65))
+        .andExpect(jsonPath("$.price").value(454.50))
+        .andExpect(jsonPath("$.regularPrice").value(562.50))
         .andExpect(jsonPath("$.currency").value("USD"))
         .andExpect(jsonPath("$.setItems.length()").value(5))
         .andExpect(jsonPath("$.setItems[3].name").value("Dragon roll"))
@@ -225,7 +226,7 @@ class CatalogApiIntegrationTest {
         .andExpect(jsonPath("$[13].name").value("Lunch combo"))
         .andExpect(jsonPath("$[13].regularPrice").value(nullValue()))
         .andExpect(jsonPath("$[13].setItems.length()").value(3))
-        .andExpect(jsonPath("$[8].regularPrice").value(51.90));
+        .andExpect(jsonPath("$[8].regularPrice").value(179.50));
   }
 
   private long productId(String name) {
@@ -235,12 +236,13 @@ class CatalogApiIntegrationTest {
         .single();
   }
 
-  // v1.8: edamame left the menu for the peanuts; the old orders keep its name.
+  // v1.3: edamame stays on the menu, and the peanuts are a new dish.
   @Test
-  void edamameIsNoLongerOnTheMenu() throws Exception {
+  void edamameStaysOnTheMenuAndThePeanutsAreNew() throws Exception {
+    // the golden examples of api-contract.md §5 use Edamame
     mvc.perform(get("/api/v1/products").param("country", "UZB"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[*].name", not(hasItem("Edamame"))))
+        .andExpect(jsonPath("$[*].name", hasItem("Edamame")))
         .andExpect(jsonPath("$[*].name", hasItem("Chili garlic peanuts")));
   }
 
@@ -254,7 +256,7 @@ class CatalogApiIntegrationTest {
         .andExpect(
             jsonPath(
                 "$[*].name", contains("Mochi ice cream", "Matcha cheesecake", "Mango sticky rice")))
-        .andExpect(jsonPath("$[1].price").value(8.90))
+        .andExpect(jsonPath("$[1].price").value(31.50))
         .andExpect(jsonPath("$[1].currency").value("GEL"));
     mvc.perform(get("/api/v1/products").param("country", "UKR").param("categoryId", "" + drinks))
         .andExpect(status().isOk())
@@ -275,7 +277,7 @@ class CatalogApiIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(6))
         .andExpect(jsonPath("$[0].name").value("Firecracker udon"))
-        .andExpect(jsonPath("$[0].price").value(31.00))
+        .andExpect(jsonPath("$[0].price").value(54.00))
         .andExpect(jsonPath("$[0].currency").value("CNY"));
   }
 
@@ -283,33 +285,33 @@ class CatalogApiIntegrationTest {
   void theWholeMenuIsSoldInTheUnitedKingdomInPounds() throws Exception {
     mvc.perform(get("/api/v1/products").param("country", "GBR"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(30))
+        .andExpect(jsonPath("$.length()").value(31))
         .andExpect(jsonPath("$[0].name").value("Salmon avocado roll"))
-        .andExpect(jsonPath("$[0].price").value(4.95))
+        .andExpect(jsonPath("$[0].price").value(65.00))
         .andExpect(jsonPath("$[0].currency").value("GBP"))
         .andExpect(jsonPath("$[1].inStock").value(false))
-        .andExpect(jsonPath("$[7].price").value(11.75))
-        .andExpect(jsonPath("$[7].regularPrice").value(13.95))
+        .andExpect(jsonPath("$[7].price").value(135.50))
+        .andExpect(jsonPath("$[7].regularPrice").value(156.50))
         .andExpect(jsonPath("$[14].hasModifiers").value(true))
-        .andExpect(jsonPath("$[17].price").value(4.05))
-        .andExpect(jsonPath("$[27].price").value(1.50));
+        .andExpect(jsonPath("$[17].price").value(54.50))
+        .andExpect(jsonPath("$[28].price").value(25.00));
   }
 
   @Test
   void theWholeMenuIsSoldInTheUnitedStatesInDollars() throws Exception {
     mvc.perform(get("/api/v1/products").param("country", "USA"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(30))
+        .andExpect(jsonPath("$.length()").value(31))
         .andExpect(jsonPath("$[0].name").value("Salmon avocado roll"))
-        .andExpect(jsonPath("$[0].price").value(6.20))
+        .andExpect(jsonPath("$[0].price").value(68.00))
         .andExpect(jsonPath("$[0].currency").value("USD"))
         .andExpect(jsonPath("$[1].inStock").value(false))
-        .andExpect(jsonPath("$[3].price").value(6.70))
-        .andExpect(jsonPath("$[8].price").value(15.75))
-        .andExpect(jsonPath("$[8].regularPrice").value(18.85))
+        .andExpect(jsonPath("$[3].price").value(75.00))
+        .andExpect(jsonPath("$[8].price").value(175.00))
+        .andExpect(jsonPath("$[8].regularPrice").value(210.50))
         .andExpect(jsonPath("$[14].hasModifiers").value(true))
         .andExpect(jsonPath("$[17].hasModifiers").value(true))
-        .andExpect(jsonPath("$[29].price").value(1.40));
+        .andExpect(jsonPath("$[30].price").value(22.00));
   }
 
   @Test
@@ -318,7 +320,7 @@ class CatalogApiIntegrationTest {
 
     mvc.perform(get("/api/v1/products").param("country", "UZB"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(30))
+        .andExpect(jsonPath("$.length()").value(31))
         .andExpect(jsonPath("$[*].name", not(hasItem("No price dish"))));
   }
 }

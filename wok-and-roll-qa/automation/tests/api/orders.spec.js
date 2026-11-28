@@ -27,11 +27,12 @@ async function countryTimeZone(request, country) {
   return match.timeZone;
 }
 
-// The seed migration assigns the first UZB café ID 1 (Wok & Roll Chilanzar).
-// TODO(#146): use GET /api/v1/cafes?country=UZB and remove the hard-coded café ID 1.
-function seededPickupCafe(country = countryCode) {
-  expect(country).toBe('UZB');
-  return { id: 1 };
+async function firstCafe(request, country = countryCode) {
+  const response = await request.get(apiBaseUrl + '/api/v1/cafes', { params: { country } });
+  expect(response.status(), country + ' cafes').toBe(200);
+  const { items } = await response.json();
+  expect(items.length, country + ' has at least one café').toBeGreaterThan(0);
+  return items[0];
 }
 
 async function zonesFor(request, country = countryCode) {
@@ -58,9 +59,9 @@ async function orderContext(request, { scenario = 'PICKUP', dayOffset = 1, slotS
   const [zones, items] = await Promise.all([zonesFor(request), itemsFor(request)]);
   const timeZone = await countryTimeZone(request, countryCode);
   const orderDate = localDateOffset(dayOffset, timeZone);
-  const zone = scenario === 'DELIVERY' ? zones.find(({ name }) => name.endsWith(': Center')) : undefined;
-  if (scenario === 'DELIVERY') expect(zone, 'seed center zone').toBeDefined();
-  const cafe = scenario === 'DELIVERY' ? { id: zone.cafeId } : seededPickupCafe();
+  const zone = scenario === 'DELIVERY' ? zones.find(({ fee }) => fee === 20) : undefined;
+  if (scenario === 'DELIVERY') expect(zone, 'seed zone with 20.00 fee').toBeDefined();
+  const cafe = scenario === 'DELIVERY' ? { id: zone.cafeId } : await firstCafe(request);
   expect(cafe).toBeDefined();
   // Seeded cafés open at 10:00; the order API validates this slot directly.
   const slot = { start: slotStart };
@@ -131,14 +132,14 @@ test.describe('orders API', () => {
       } else {
         expect(created.deliveryZone).toMatchObject({ id: context.zone.id, name: context.zone.name });
         expect(created.deliveryAddress).toBe(context.order.deliveryAddress);
-        expect(created.deliveryFee).toBe(context.zone.fee);
+        expect(created.deliveryFee).toBe(20);
       }
     }
   });
 
   test('returns the expected status, code and field key for order validation failures', async ({ request }) => {
     const context = await orderContext(request);
-    await expectApiError(await postOrder(request, { ...context.order, country: 'FRA' }), 400, 'UNKNOWN_COUNTRY', 'country');
+    await expectApiError(await postOrder(request, { ...context.order, country: 'ATL' }), 400, 'UNKNOWN_COUNTRY', 'country');
 
     const tooFarAhead = { ...context.order, orderDate: localDateOffset(8, await countryTimeZone(request, countryCode)) };
     await expectApiError(await postOrder(request, tooFarAhead), 400, 'VALIDATION_ERROR', 'orderDate');
@@ -149,7 +150,8 @@ test.describe('orders API', () => {
     const offGridSlot = { ...context.order, slotStart: '10:15' };
     await expectApiError(await postOrder(request, offGridSlot), 400, 'INVALID_SLOT', 'slotStart');
 
-    const afterLastSlot = { ...context.order, slotStart: '22:00' };
+    const cafe = await firstCafe(request);
+    const afterLastSlot = { ...context.order, slotStart: cafe.closesAt };
     await expectApiError(await postOrder(request, afterLastSlot), 400, 'INVALID_SLOT', 'slotStart');
 
     const badQuantity = { ...context.order, items: [{ ...context.order.items[0], quantity: 0 }] };
@@ -229,7 +231,7 @@ test.describe('orders API', () => {
     const timeZone = await countryTimeZone(request, countryCode);
     const orderDate = localDateOffset(7, timeZone);
     const items = await itemsFor(request);
-    const cafe = seededPickupCafe();
+    const cafe = await firstCafe(request);
     const capacity = 5;
     const slotStart = testInfo.retry === 0 ? '10:30' : '11:00';
     const quoteResponse = await request.post(apiBaseUrl + '/api/v1/cart/quote', {

@@ -58,7 +58,10 @@ public class AssistantController {
 
   @GetMapping("/api/v1/assistant")
   @Operation(summary = "Is the AI chat switched on")
-  @ApiResponse(responseCode = "200", description = "enabled is false without an API key")
+  @ApiResponse(
+      responseCode = "200",
+      description =
+          "enabled is false without an API key and when the questions of today are used up")
   public StatusResponse status() {
     return service.status();
   }
@@ -86,7 +89,9 @@ public class AssistantController {
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   @ApiResponse(
       responseCode = "503",
-      description = "ASSISTANT_UNAVAILABLE: the server has no API key",
+      description =
+          "ASSISTANT_UNAVAILABLE: the server has no API key, or the site has used up the questions"
+              + " of today (ASSISTANT_DAILY_LIMIT, default 300)",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   public SseEmitter chat(
       @Valid @RequestBody ChatRequest request,

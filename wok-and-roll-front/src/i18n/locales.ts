@@ -1,24 +1,14 @@
 // The languages of the interface. The guest chooses the language and the city apart (contract
-// v1.9): the city gives the country (prices, currency, cafés), the language only the texts. On the
-// first visit the language is the one of the country of the city (only the brand name stays as
-// it is).
+// v1.3): the city gives the country (prices, currency, cafés), the language only the texts. The
+// first visit is always in English (UK), whatever the city.
 
 export type Locale = 'uz' | 'kk' | 'ka' | 'uk' | 'zh' | 'en-GB' | 'en-US';
 
 /** In the order of the language switcher. */
 export const LOCALES: Locale[] = ['uz', 'kk', 'ka', 'uk', 'zh', 'en-GB', 'en-US'];
 
-export const COUNTRY_LOCALE: Record<string, Locale> = {
-  UZB: 'uz',
-  KAZ: 'kk',
-  GEO: 'ka',
-  UKR: 'uk',
-  CHN: 'zh',
-  GBR: 'en-GB',
-  USA: 'en-US',
-};
-
-export const DEFAULT_LOCALE: Locale = 'uz';
+/** The language of the first visit. */
+export const DEFAULT_LOCALE: Locale = 'en-GB';
 
 /** BCP 47 tags: for Intl (numbers, money, dates) and for <html lang>. */
 export const INTL_LOCALE: Record<Locale, string> = {
@@ -55,8 +45,4 @@ export const LANGUAGE_CODE: Record<Locale, string> = {
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as string[]).includes(value);
-}
-
-export function localeForCountry(country: string): Locale {
-  return COUNTRY_LOCALE[country] ?? DEFAULT_LOCALE;
 }

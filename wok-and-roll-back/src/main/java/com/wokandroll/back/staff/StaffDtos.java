@@ -23,7 +23,13 @@ public final class StaffDtos {
       @Schema(nullable = true, example = "Amir Temur 15, apt 4") String deliveryAddress,
       @Schema(example = "3") int itemCount,
       @Schema(example = "209.63") BigDecimal total,
-      @Schema(example = "UZS") String currency) {}
+      @Schema(example = "UZS") String currency,
+      @Schema(
+              description =
+                  "PAID online (section 3.22): take no money; UNPAID: the guest pays here",
+              example = "UNPAID",
+              allowableValues = {"UNPAID", "PAID"})
+          String paymentStatus) {}
 
   /** PATCH /staff/orders/{orderNumber}. */
   public record StatusRequest(

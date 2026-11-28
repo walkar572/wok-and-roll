@@ -227,7 +227,7 @@ public class AdminPanelRepository {
 
   private static final String BOOKINGS_SQL =
       """
-      SELECT b.booking_number, b.created_at, b.booking_date, b.booking_time, c.code AS country,
+      SELECT b.booking_number, b.created_at, b.booking_date, b.start_time, c.code AS country,
              cf.id AS cafe_id, cf.name AS cafe_name, b.guests, t.seats, b.status,
              b.contact_name, b.contact_phone, b.contact_email, b.comment,
              u.email AS account_email, u.full_name AS account_name
@@ -245,7 +245,7 @@ public class AdminPanelRepository {
              OR position(lower(CAST(:query AS varchar)) IN lower(
                   b.booking_number || ' ' || b.contact_name || ' ' || b.contact_phone || ' '
                   || coalesce(b.contact_email, '') || ' ' || coalesce(u.email, ''))) > 0)
-      ORDER BY b.booking_date DESC, b.booking_time DESC, b.id DESC
+      ORDER BY b.booking_date DESC, b.start_time DESC, b.id DESC
       LIMIT :limit OFFSET :offset
       """;
 
@@ -255,7 +255,7 @@ public class AdminPanelRepository {
         .param("offset", offset)
         .query(
             (rs, i) -> {
-              LocalTime time = rs.getObject("booking_time", LocalTime.class);
+              LocalTime time = rs.getObject("start_time", LocalTime.class);
               return new AdminBookingSummary(
                   rs.getString("booking_number"),
                   instant(rs, "created_at"),

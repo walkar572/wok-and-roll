@@ -233,8 +233,20 @@ export function BookingPage() {
       // field errors in the answer.
       if (requestError instanceof ApiRequestError && requestError.code === 'NO_TABLE_AVAILABLE') {
         idempotencyKey.current = undefined;
-      }
-      if (requestError instanceof ApiRequestError && Object.keys(requestError.fields).length > 0) {
+        // No free table is about the time: the message sits next to the time field (TC-191-34),
+        // with or without the field in the answer.
+        setErrors({
+          time:
+            requestError.fields.time !== undefined
+              ? apiFieldMessage('time', requestError.fields.time, requestError.code)
+              : (apiCodeMessage(requestError.code) ?? requestError.message),
+        });
+        setFocusError(true);
+        setFormError(undefined);
+      } else if (
+        requestError instanceof ApiRequestError &&
+        Object.keys(requestError.fields).length > 0
+      ) {
         const fieldErrors: Partial<Record<Field, string>> = {};
         const other: string[] = [];
         for (const [field, message] of Object.entries(requestError.fields)) {
@@ -246,11 +258,7 @@ export function BookingPage() {
         setFocusError(true);
         // A message that sits next to its field (and in the list of details to check) is not
         // repeated at the top; only what belongs to no field of the form goes there.
-        const unplaced =
-          Object.keys(fieldErrors).length === 0 && requestError.code === 'NO_TABLE_AVAILABLE'
-            ? (apiCodeMessage(requestError.code) ?? requestError.message)
-            : undefined;
-        setFormError(other.length > 0 ? other.join(' ') : unplaced);
+        setFormError(other.length > 0 ? other.join(' ') : undefined);
       } else {
         setFormError(guestErrorMessage(requestError, t('booking.bookFallback')));
       }

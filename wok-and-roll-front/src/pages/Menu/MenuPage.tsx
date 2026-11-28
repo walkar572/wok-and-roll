@@ -172,7 +172,7 @@ export function MenuPage() {
                       className="menu-card__action"
                       variant="outline"
                       size="small"
-                      aria-label={`${action}: ${name}`}
+                      aria-label={`${action}, ${name}`}
                       onClick={() => setSelectedProductId(product.id)}
                     >
                       <span className="menu-card__action-text">{action}</span>

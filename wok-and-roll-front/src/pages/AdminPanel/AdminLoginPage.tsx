@@ -10,16 +10,24 @@ import type { Role } from '../../services/authToken';
 
 const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
-// The demo accounts of the panel roles (wok-and-roll-back README, "Demo users"): local runs only.
-const DEMO_ACCOUNTS: Array<{ role: Role; email: string; password: string }> = [
-  { role: 'ADMIN', email: 'admin@wokandroll.test', password: 'AdminDemo2026' },
-  { role: 'STAFF', email: 'staff@wokandroll.test', password: 'StaffDemo2026' },
-  { role: 'VIEWER', email: 'viewer@wokandroll.test', password: 'ViewerDemo2026' },
-];
+// The demo accounts (README, "Demo accounts (dev only)"): only in `npm run dev`. In a production
+// build import.meta.env.DEV is false, so the list and its passwords are not in the bundle.
+const DEMO_ACCOUNTS: Array<{ role: Role; email: string; password: string }> = import.meta.env.DEV
+  ? [
+      { role: 'ADMIN', email: 'admin@wokandroll.test', password: 'AdminDemo2026' },
+      { role: 'STAFF', email: 'staff@wokandroll.test', password: 'StaffDemo2026' },
+      { role: 'VIEWER', email: 'viewer@wokandroll.test', password: 'ViewerDemo2026' },
+    ]
+  : [];
 
 /** Only a path of the panel, never another origin or the login itself. */
 function safeNext(value: string | null): string | null {
-  return value && value.startsWith('/admin') && !value.startsWith('/admin/login') ? value : null;
+  return value &&
+    value.startsWith('/admin') &&
+    !value.includes('\\') &&
+    !value.startsWith('/admin/login')
+    ? value
+    : null;
 }
 
 /**
@@ -141,27 +149,29 @@ export function AdminLoginPage() {
           </Button>
         </form>
 
-        <details className="demo-accounts">
-          <summary>{t('login.demoTitle')}</summary>
-          <p>{t('login.demoText')}</p>
-          <ul>
-            {DEMO_ACCOUNTS.map((account) => (
-              <li key={account.email}>
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => {
-                    setEmail(account.email);
-                    setPassword(account.password);
-                    setErrors({});
-                  }}
-                >
-                  {t(`roles.${account.role}`)}: {account.email}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
+        {DEMO_ACCOUNTS.length > 0 && (
+          <details className="demo-accounts">
+            <summary>{t('login.demoTitle')}</summary>
+            <p>{t('login.demoText')}</p>
+            <ul>
+              {DEMO_ACCOUNTS.map((account) => (
+                <li key={account.email}>
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => {
+                      setEmail(account.email);
+                      setPassword(account.password);
+                      setErrors({});
+                    }}
+                  >
+                    {t(`roles.${account.role}`)}: {account.email}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
 
         <Link className="panel-login__back" to="/">
           <span aria-hidden="true">←</span> {t('panel.login.back')}

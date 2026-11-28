@@ -4,7 +4,7 @@
 import type { Locale } from './locales';
 
 interface CatalogTexts {
-  /** A set has no description here: the menu lists its dishes instead (contract v1.10). */
+  /** A set has no description here: the menu lists its dishes instead (contract v1.3). */
   products: Record<string, [name: string, description?: string]>;
   categories: Record<string, string>;
   modifiers: Record<string, string>;
@@ -12,7 +12,7 @@ interface CatalogTexts {
   cafes: Record<string, string>;
   addresses: Record<string, string>;
   countries: Record<string, string>;
-  /** The cities of the cafés (contract v1.9), the English name of the API is the key. */
+  /** The cities of the cafés (contract v1.3), the English name of the API is the key. */
   cities: Record<string, string>;
 }
 

@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-// The admin panel API (api-contract.md §3.20, v1.11): ADMIN only, read only. Runs on the seed data:
+// The admin panel API (api-contract.md §3.20, v1.3): ADMIN only, read only. Runs on the seed data:
 // the sales history Jun - Nov 2026 and the booking history 26 Oct - 23 Nov 2026.
 
 const apiBaseUrl = process.env.API_BASE_URL || 'http://127.0.0.1:8080';
@@ -82,12 +82,12 @@ test('the overview revenue is the sales-by-region report', async ({ request }) =
 
 test('the orders filter by country and status, and the search finds one number', async ({ request }) => {
   const filtered = await (
-    await asAdmin(request, '/api/v1/admin/orders?country=GEO&status=CANCELLED&pageSize=100')
+    await asAdmin(request, '/api/v1/admin/orders?country=GBR&status=CANCELLED&pageSize=100')
   ).json();
   expect(filtered.items.length).toBeGreaterThan(0);
   for (const order of filtered.items) {
-    expect(order.country).toBe('GEO');
-    expect(order.currency).toBe('GEL');
+    expect(order.country).toBe('GBR');
+    expect(order.currency).toBe('GBP');
     expect(order.status).toBe('CANCELLED');
   }
   const number = filtered.items[0].orderNumber;

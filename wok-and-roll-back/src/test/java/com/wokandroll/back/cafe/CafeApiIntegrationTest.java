@@ -75,7 +75,7 @@ class CafeApiIntegrationTest {
         .andExpect(jsonPath("$.items[1].name").value("Wok & Roll Yunusabad"));
   }
 
-  // v1.9: the city of every café, the one the guest chooses in the interface.
+  // v1.3: the city of every café, the one the guest chooses in the interface.
   @ParameterizedTest
   @CsvSource({
     "UZB, Tashkent",
@@ -115,7 +115,7 @@ class CafeApiIntegrationTest {
         .isInstanceOf(DataIntegrityViolationException.class);
   }
 
-  // Every café of the seed is on the map, inside its city (v1.7): latitude and longitude ranges.
+  // Every café of the seed is on the map, inside its city (v1.3): latitude and longitude ranges.
   @ParameterizedTest
   @CsvSource({
     "UZB, 41.2, 41.4, 69.1, 69.4",

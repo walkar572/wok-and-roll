@@ -8,6 +8,7 @@ import { AccountMenu } from './AccountMenu';
 import { CitySwitcher } from './CitySwitcher';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { accountLinks, mainLinks, Navigation, visibleLinks } from './Navigation';
+import { ThemeToggle } from './ThemeToggle';
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,10 +94,15 @@ export function Header() {
               language are chosen apart. */}
           <CitySwitcher onOpenChange={closeMenuWhenOpen} allowAll />
           <LanguageSwitcher onOpenChange={closeMenuWhenOpen} />
+          <ThemeToggle />
           <div className="header-account">
             <AccountMenu />
           </div>
-          <Link className="header-cart" to="/cart" aria-label={t('nav.cart', { count: itemCount })}>
+          <Link
+            className="header-cart"
+            to="/cart"
+            aria-label={itemCount === 1 ? t('nav.cartOne') : t('nav.cart', { count: itemCount })}
+          >
             <Icon name="cart" />
             <span>{itemCount}</span>
           </Link>
@@ -140,6 +146,7 @@ export function Header() {
         </div>
         {/* On a phone the header has no room for the city: it is chosen here. */}
         <CitySwitcher variant="menu" allowAll />
+        <ThemeToggle variant="menu" />
       </div>
     </header>
   );

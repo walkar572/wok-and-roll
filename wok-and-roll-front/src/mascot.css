@@ -1,4 +1,4 @@
-/* Panko, the mascot (v1.13): the drawing and its moves. Every move is a transform or an opacity,
+/* Panko, the mascot (v1.3): the drawing and its moves. Every move is a transform or an opacity,
    so it runs on the compositor; reduced motion keeps him still. */
 
 .panko {
@@ -534,7 +534,7 @@
 
 .mascot-toggle:hover {
   border-color: var(--color-action-default);
-  color: var(--color-text-on-brand);
+  color: var(--color-text-on-action);
   background: var(--color-action-default);
 }
 
@@ -574,11 +574,14 @@
   }
 }
 
+/* On a phone he does not float over the page: he stands at its end, above the footer, so he
+   never covers a button (at 320 px the slideshow buttons of the home page would be under him). */
 @media (max-width: 767px) {
   .mascot-dock {
-    right: 8px;
-    bottom: 8px;
+    position: static;
+    justify-content: flex-end;
     gap: 4px;
+    padding: 8px 16px;
   }
 
   .mascot__button {

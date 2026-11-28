@@ -17,6 +17,7 @@ import { ApiRequestError, guestErrorMessage, type OrderStatus } from '../../serv
 import { formatDate, formatDateTime } from '../../utils/dates';
 import { StatusBadge } from '../Account/StatusBadge';
 import { AccountCell, PanelHead } from './shared';
+import { PaidWith } from '../../components/payment/PaymentPanel';
 
 // The same steps as the café work list (API contract §3.14).
 const NEXT: Record<
@@ -209,6 +210,18 @@ export function OrderPage() {
                       <>
                         , <a href={`mailto:${details.contactEmail}`}>{details.contactEmail}</a>
                       </>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('payment.label')}</dt>
+                  <dd>
+                    {order.payment.status === 'PAID' ? (
+                      <>
+                        {t('payment.paid')} <PaidWith payment={order.payment} />
+                      </>
+                    ) : (
+                      t('payment.notPaid')
                     )}
                   </dd>
                 </div>

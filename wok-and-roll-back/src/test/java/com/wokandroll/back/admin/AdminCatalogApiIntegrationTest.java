@@ -53,12 +53,12 @@ class AdminCatalogApiIntegrationTest {
             get("/api/v1/admin/products?country=KAZ&pageSize=100")
                 .header("Authorization", bearer("ADMIN")))
         .andExpect(status().isOk())
-        // 24 on the menu and the hidden edamame (v1.8): the admin sees hidden dishes too.
+        // every dish of the menu (v1.3), hidden ones too
         .andExpect(jsonPath("$.items", hasSize(31)))
         .andExpect(jsonPath("$.items[0].name").value("Salmon avocado roll"))
         .andExpect(jsonPath("$.items[0].pieces").value(8))
         .andExpect(jsonPath("$.items[0].weightGrams").value(250))
-        .andExpect(jsonPath("$.items[0].price").value(3190.00))
+        .andExpect(jsonPath("$.items[0].price").value(67.00))
         .andExpect(jsonPath("$.items[0].currency").value("KZT"))
         .andExpect(jsonPath("$.items[0].inStock").value(true))
         .andExpect(jsonPath("$.items[0].priceVersion").value(0))

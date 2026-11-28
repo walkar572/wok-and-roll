@@ -22,8 +22,8 @@ No refresh token. After 24 hours the user logs in again. This is enough for the 
 |---|---|---|
 | CUSTOMER | a guest who registered | everything a guest can, plus own profile and own order history |
 | VIEWER | manager who only looks at numbers | reports |
-| STAFF | cafe staff | reserved for later (orders and bookings of a venue), for now same rights as CUSTOMER |
-| ADMIN | admin of the chain | admin API (catalog, prices, availability) and reports |
+| STAFF | cafe staff | everything a customer can, plus the staff API: orders and bookings of a café for a date and the order status (`/api/v1/staff/**`, #176) |
+| ADMIN | admin of the chain | admin API (catalog, prices, availability), staff API and reports |
 
 One role per user. Register always gives CUSTOMER. ADMIN, STAFF and VIEWER users come from a seed migration, there is no public way to become admin.
 
@@ -35,9 +35,12 @@ One role per user. Register always gives CUSTOMER. ADMIN, STAFF and VIEWER users
 | `/api/health`, `/swagger-ui/**`, `/swagger-ui.html`, `/v3/api-docs/**` | public |
 | Guest flow: `GET /api/v1/countries`, `/categories`, `/products/**`, `/cafes`, `/delivery-zones`, `/time-slots`, `POST /api/v1/cart/quote`, `POST /api/v1/orders`, `POST /api/v1/bookings` | public |
 | `/api/v1/me/**` | any logged-in user |
+| `/api/v1/staff/**` | STAFF or ADMIN |
 | `/api/v1/reports/**` | ADMIN or VIEWER |
 | `/api/v1/admin/**` | ADMIN |
 | anything else | denied by default |
+
+This is the table of `docs/api-contract.md` section 8. `SecurityRulesTest` checks every cell: the guest and the 4 roles for each group (#175).
 
 A guest can order without an account. If the request to `POST /api/v1/orders` has a valid token, the order gets the `user_id` of that user, so it shows up in "my orders" (#63). Without a token `user_id` stays empty.
 
@@ -158,9 +161,10 @@ Swagger gets a "Bearer" security scheme, so the Authorize button in Swagger UI t
 4. `GET /api/v1/me` without a token: 401. With the token: 200.
 5. `GET /api/v1/reports/sales-by-region` as CUSTOMER: 403. As VIEWER or ADMIN: 200.
 6. `GET /api/v1/admin/...` as VIEWER: 403. As ADMIN: 200.
-7. Guest flow (menu, cart quote, order) without a token: 200 or 201.
+7. `GET /api/v1/staff/...` as CUSTOMER or VIEWER: 403. As STAFF or ADMIN: 200.
+8. Guest flow (menu, cart quote, order) without a token: 200 or 201.
 
 ## Open questions
 
-1. Does STAFF need its own rights in this project (for example, see today's orders of a venue), or do we keep it as a reserved role?
+1. ~~Does STAFF need its own rights in this project (for example, see today's orders of a venue), or do we keep it as a reserved role?~~ Closed: STAFF and ADMIN use the staff API `/api/v1/staff/**` (api-contract.md §3.14 and §8).
 2. Do we show "Log in" in the header from Sprint 2, or only in Stage 4 together with order history?

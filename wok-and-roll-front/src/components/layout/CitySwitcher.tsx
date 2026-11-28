@@ -13,7 +13,7 @@ function cityKey(country: string, city: string): string {
 const ALL = '*';
 
 /**
- * The city switcher (contract v1.9). The city gives the country: its prices and currency, its
+ * The city switcher (contract v1.3). The city gives the country: its prices and currency, its
  * cafés with their phones and hours, its delivery zones. The language does not change. Used in the
  * header and above the cafés on the home page; both show the same choice.
  */

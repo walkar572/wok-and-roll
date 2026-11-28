@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,7 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ReportCsvController.class)
-@Import({SecurityConfig.class, SalesCsvWriter.class})
+@Import({SecurityConfig.class, ReportCsvRenderer.class})
 class ReportCsvControllerTest {
 
   private static final String REGION_URL =
@@ -44,36 +45,39 @@ class ReportCsvControllerTest {
   }
 
   @Test
-  void viewerDownloadsTheRegionCsvWithTheContractFileName() throws Exception {
+  void viewerDownloadsTheRegionCsvWithTheContractNameAndType() throws Exception {
     LocalDate from = LocalDate.of(2026, 11, 1);
     LocalDate to = LocalDate.of(2026, 11, 30);
     when(service.salesByRegion(from, to)).thenReturn(real.salesByRegion(from, to));
 
-    byte[] body =
+    String body =
         mvc.perform(get(REGION_URL).header("Authorization", bearer("VIEWER")))
             .andExpect(status().isOk())
-            .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
+            .andExpect(content().contentType("text/csv; charset=UTF-8"))
             .andExpect(
                 header()
                     .string(
                         "Content-Disposition",
-                        "attachment; filename=\"wok-and-roll-sales-by-region_2026-11-01_2026-11-30.csv\""))
+                        "attachment;"
+                            + " filename=\"wok-and-roll-sales-by-region_2026-11-01_2026-11-30.csv\""))
             .andReturn()
             .getResponse()
-            .getContentAsByteArray();
+            .getContentAsString(StandardCharsets.UTF_8);
 
-    assertThat(new String(body, StandardCharsets.UTF_8))
-        .startsWith("country,countryName,currency,orders,")
-        .contains("\r\nUZB,Uzbekistan,UZS,0,0.00,");
+    assertThat(body.split("\r\n")[0])
+        .isEqualTo(
+            "country,countryName,currency,orders,subtotal,vat,discount,deliveryFee,total,averageCheck");
+    assertThat(body.split("\r\n")).hasSize(6);
   }
 
   @Test
-  void adminDownloadsTheMonthCsvWithTheContractFileName() throws Exception {
+  void adminDownloadsTheMonthCsvWithTheContractNameAndType() throws Exception {
     when(service.salesByMonth("UZB", 2026)).thenReturn(real.salesByMonth("UZB", 2026));
 
     String body =
         mvc.perform(get(MONTH_URL).header("Authorization", bearer("ADMIN")))
             .andExpect(status().isOk())
+            .andExpect(content().contentType("text/csv; charset=UTF-8"))
             .andExpect(
                 header()
                     .string(
@@ -83,31 +87,51 @@ class ReportCsvControllerTest {
             .getResponse()
             .getContentAsString(StandardCharsets.UTF_8);
 
+    assertThat(body.split("\r\n")[0])
+        .isEqualTo("month,orders,subtotal,vat,discount,deliveryFee,total,averageCheck");
     assertThat(body.split("\r\n")).hasSize(13);
+    assertThat(body).contains("2026-01,0,0.00,0.00,0.00,0.00,0.00,0.00\r\n");
   }
 
   @Test
-  void guestIs401AndCustomerOrStaffIs403() throws Exception {
-    mvc.perform(get(REGION_URL)).andExpect(status().isUnauthorized());
-    mvc.perform(get(MONTH_URL).header("Authorization", bearer("CUSTOMER")))
-        .andExpect(status().isForbidden());
-    mvc.perform(get(MONTH_URL).header("Authorization", bearer("STAFF")))
-        .andExpect(status().isForbidden());
+  void askingACsvEndpointForJsonIs406() throws Exception {
+    mvc.perform(
+            get(REGION_URL)
+                .header("Authorization", bearer("VIEWER"))
+                .header("Accept", "application/json"))
+        .andExpect(status().isNotAcceptable())
+        .andExpect(jsonPath("$.code").value("NOT_ACCEPTABLE"));
     verifyNoInteractions(service);
   }
 
   @Test
-  void parametersFollowTheReportRules() throws Exception {
-    mvc.perform(
-            get("/api/v1/reports/sales-by-month.csv?country=FRA&year=2026")
-                .header("Authorization", bearer("ADMIN")))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+  void guestIs401AndCustomerAndStaffAre403() throws Exception {
+    for (String url : new String[] {REGION_URL, MONTH_URL}) {
+      mvc.perform(get(url)).andExpect(status().isUnauthorized());
+      mvc.perform(get(url).header("Authorization", bearer("CUSTOMER")))
+          .andExpect(status().isForbidden());
+      mvc.perform(get(url).header("Authorization", bearer("STAFF")))
+          .andExpect(status().isForbidden());
+    }
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void missingOrWrongParametersAreA400WithTheErrorFormat() throws Exception {
     mvc.perform(
             get("/api/v1/reports/sales-by-region.csv?from=2026-11-01")
                 .header("Authorization", bearer("ADMIN")))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            get("/api/v1/reports/sales-by-month.csv?country=UZB")
+                .header("Authorization", bearer("ADMIN")))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.fields.to").exists());
+        .andExpect(jsonPath("$.fields.year").exists());
+    mvc.perform(
+            get("/api/v1/reports/sales-by-month.csv?country=ATL&year=2026")
+                .header("Authorization", bearer("ADMIN")))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     verifyNoInteractions(service);
   }
 

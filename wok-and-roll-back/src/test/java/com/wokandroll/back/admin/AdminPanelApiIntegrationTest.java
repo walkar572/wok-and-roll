@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 // Runs only when CI=true (PostgreSQL on localhost:5432). Each test is rolled back.
 /**
- * The admin panel API (api-contract.md section 3.20, v1.11) on the seed data: the sales history of
+ * The admin panel API (api-contract.md section 3.20, v1.3) on the seed data: the sales history of
  * Jun - Nov 2026 and the booking history of 26 Oct - 23 Nov 2026. The expected numbers are counted
  * with SQL, so the tests also hold when the seed grows.
  */
@@ -210,10 +210,13 @@ class AdminPanelApiIntegrationTest {
 
   @Test
   void theOrdersOfOneCafe() throws Exception {
-    asAdmin("/api/v1/admin/orders?cafeId=5&pageSize=20")
+    // a London café: its sales history is ours (V2026_11_26_2145), not the seed of #242
+    long soho =
+        jdbc.sql("SELECT id FROM cafe WHERE name = 'Wok & Roll Soho'").query(Long.class).single();
+    asAdmin("/api/v1/admin/orders?cafeId=" + soho + "&pageSize=20")
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items", hasSize(20)))
-        .andExpect(jsonPath("$.items[*].cafe.id", everyItem(is(5))));
+        .andExpect(jsonPath("$.items[*].cafe.id", everyItem(is((int) soho))));
   }
 
   @Test

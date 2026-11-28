@@ -146,7 +146,7 @@ a {
   gap: 7px;
 }
 .input__label {
-  color: var(--ink-700);
+  color: var(--color-text-label);
   font-size: 12px;
   font-weight: 700;
 }
@@ -218,13 +218,13 @@ a {
   background: var(--color-bg-surface);
 }
 .message--warning {
-  color: var(--ink-900);
+  color: var(--color-text-primary);
   border-color: var(--saffron-500);
   background: var(--color-bg-surface);
 }
 .message--info {
-  color: var(--blue-600);
-  border-color: var(--blue-600);
+  color: var(--color-text-info);
+  border-color: var(--color-text-info);
   background: var(--color-bg-surface);
 }
 .loader-row {
@@ -363,7 +363,7 @@ a {
   border-color: var(--saffron-500);
 }
 .toast--info {
-  border-color: var(--blue-600);
+  border-color: var(--color-text-info);
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -389,7 +389,7 @@ a {
   transform: translateY(-150%);
   border-radius: var(--radius-md);
   padding: 10px 14px;
-  color: var(--color-text-on-brand);
+  color: var(--color-text-on-action);
   background: var(--color-action-default);
 }
 .skip-link:focus {

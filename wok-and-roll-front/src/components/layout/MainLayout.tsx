@@ -36,8 +36,8 @@ export function MainLayout() {
       <main className="app-main" id="main-content">
         <Outlet />
       </main>
-      <Footer />
       <Mascot />
+      <Footer />
       <ScrollRestoration />
     </div>
   );

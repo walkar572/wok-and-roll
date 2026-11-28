@@ -1,5 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { uz, citySelect } = require('./helpers/text');
+const { startInUzbek } = require('./helpers/region');
+
+test.beforeEach(({ page }) => startInUzbek(page));
 
 // The map itself needs WebGL and the OpenFreeMap tiles; the list next to it does not. The tests
 // use the list, which is the accessible way to the same cafés.

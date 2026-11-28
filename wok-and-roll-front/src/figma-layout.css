@@ -123,7 +123,7 @@ input:focus-visible {
 
 .main-nav__link:hover,
 .main-nav__link.is-active:hover {
-  background: rgb(32 31 27 / 7%);
+  background: var(--color-hover-tint);
 }
 
 .header-tools {
@@ -299,6 +299,54 @@ input:focus-visible {
   white-space: nowrap;
 }
 
+/* The dark theme on and off (ThemeToggle): round like the cart; on a phone it is in the menu. */
+.theme-toggle {
+  display: grid;
+  width: var(--size-control);
+  height: var(--size-control);
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  padding: 0;
+  color: var(--color-text-primary);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.theme-toggle:hover {
+  background: var(--color-hover-tint);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.theme-toggle--menu {
+  display: none;
+}
+
+/* A phone: no room in the header, so the toggle is a row of the menu, like the city. */
+@media (max-width: 767px) {
+  .header-tools > .theme-toggle {
+    display: none;
+  }
+
+  .mobile-navigation .theme-toggle--menu {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
 .header-cart {
   display: flex;
   min-width: var(--size-control);
@@ -319,7 +367,7 @@ input:focus-visible {
 }
 
 .header-cart:hover {
-  background: rgb(32 31 27 / 7%);
+  background: var(--color-hover-tint);
 }
 
 .header-cart:hover svg {
@@ -397,7 +445,7 @@ input:focus-visible {
 }
 
 .home-hero__copy .button--primary {
-  color: var(--color-text-on-brand);
+  color: var(--color-text-on-action);
   background: var(--color-action-default);
 }
 
@@ -461,7 +509,7 @@ input:focus-visible {
   border-radius: var(--radius-md);
   padding: 10px 14px;
   color: var(--color-text-primary);
-  background: rgb(255 255 255 / 90%);
+  background: var(--color-bg-photo-label);
   box-shadow: 0 6px 18px rgb(38 30 20 / 10%);
   text-decoration: none;
 }
@@ -1708,6 +1756,65 @@ a.cafe-card__book {
   font-size: 12px;
 }
 
+/* The footer: the brand, then "Open on your phone" with the QR code next to it (not in the right
+   corner, where Panko stands on a wide screen). */
+.site-footer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  column-gap: 72px;
+}
+
+.site-footer__about {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.phone-qr {
+  display: flex;
+  max-width: 340px;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+}
+
+/* Dark on white with a quiet zone, in any theme, so every camera reads it. */
+.phone-qr__code {
+  flex: none;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.phone-qr__text {
+  display: grid;
+  gap: 4px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.phone-qr__text strong {
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* A phone is already a phone: no code there, and the footer is one column again. */
+@media (max-width: 767px) {
+  .site-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .phone-qr {
+    display: none;
+  }
+}
+
 .placeholder-page {
   min-height: 0;
   padding: 48px 0 64px;
@@ -1878,7 +1985,7 @@ a.cafe-card__book {
     place-items: center;
     border: 0;
     border-radius: 50%;
-    color: var(--color-text-on-brand);
+    color: var(--color-text-on-action);
     background: var(--color-action-default);
     cursor: pointer;
     transition:
@@ -1907,7 +2014,7 @@ a.cafe-card__book {
     border-radius: 24px;
     padding: 12px;
     color: #fff;
-    background: var(--color-action-default);
+    background: var(--color-bg-menu);
     box-shadow: 0 24px 48px rgb(20 16 12 / 28%);
     animation: mobile-menu-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -2656,7 +2763,7 @@ a.cafe-card__book {
   }
 }
 
-/* ---- City and language (contract v1.9) ---------------------------------------------------------
+/* ---- City and language (contract v1.3) ---------------------------------------------------------
    The city switcher uses the pill and the menu of the language switcher. The city gives the
    prices, the cafés and the delivery; the language only the texts. */
 .city-trigger {
@@ -2780,7 +2887,7 @@ a.cafe-card__book {
   }
 }
 
-/* ---- Sets (contract v1.10): the saving on the photo, the dishes one by one struck through ------ */
+/* ---- Sets (contract v1.3): the saving on the photo, the dishes one by one struck through ------ */
 .menu-card {
   position: relative;
 }
@@ -2867,7 +2974,7 @@ a.cafe-card__book {
   }
 }
 
-/* The marks under a dish (contract v1.16): spicy in red with a chili, vegetarian in green with a
+/* The marks under a dish (contract v1.3): spicy in red with a chili, vegetarian in green with a
    leaf, read from the ingredients on the server. */
 .dish-marks {
   display: flex;

@@ -93,4 +93,45 @@
   --red-400: #e88c76;
   --green-300: #81ba8b;
   --font-size-display-tablet: 52px;
+  /* Not from Figma: text on the dark action buttons, the mobile menu card and the soft shade of
+     a hovered link. The dark theme below changes them with the other colours. */
+  --color-text-on-action: #ffffff;
+  --color-text-label: #484741;
+  --color-text-info: #355c8a;
+  --color-bg-menu: #201f1b;
+  --color-hover-tint: rgb(32 31 27 / 7%);
+  --color-bg-photo-label: rgb(255 255 255 / 90%);
+  color-scheme: light;
+}
+
+/* The dark theme: data-theme="dark" on <html> (the button in the header; the first visit follows
+   the system). Only the colours with a meaning change; the brand red, the sizes and the fonts
+   stay. Text on the dark canvas has at least 4.5:1 (secondary text 7.5:1, brand text 7.6:1). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg-canvas: #12110f;
+  --color-bg-surface: #1f1d1a;
+  --color-bg-subtle: #2a2824;
+  --color-bg-card-hover: #2b211c;
+  --color-bg-brand: #b43b2c;
+  --color-bg-brand-hover: #c8503f;
+  --color-bg-brand-disabled: #2a2824;
+  --color-text-primary: #f3efe6;
+  --color-text-secondary: #aaa398;
+  --color-text-brand: #e88c76;
+  --color-text-error: #f08a7e;
+  --color-text-disabled: #8d877c;
+  --color-border-default: #3a3731;
+  --color-border-focus: #f8f5ee;
+  --color-border-error: #f08a7e;
+  --color-feedback-success: #81ba8b;
+  --color-action-default: #f3efe6;
+  --color-action-hover: #d9d6ce;
+  --color-action-disabled: #2a2824;
+  --color-text-on-action: #201f1b;
+  --color-text-label: #d9d6ce;
+  --color-text-info: #9dbbe3;
+  --color-bg-menu: #2a2824;
+  --color-hover-tint: rgb(255 255 255 / 8%);
+  --color-bg-photo-label: rgb(31 29 26 / 92%);
 }

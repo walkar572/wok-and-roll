@@ -14,16 +14,25 @@ type Field = 'email' | 'password' | 'fullName' | 'phone';
 
 const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
-const DEMO_ACCOUNTS: Array<{ role: Role; email: string; password: string }> = [
-  { role: 'ADMIN', email: 'admin@wokandroll.test', password: 'AdminDemo2026' },
-  { role: 'STAFF', email: 'staff@wokandroll.test', password: 'StaffDemo2026' },
-  { role: 'VIEWER', email: 'viewer@wokandroll.test', password: 'ViewerDemo2026' },
-  { role: 'CUSTOMER', email: 'customer@wokandroll.test', password: 'CustomerDemo2026' },
-];
+// The demo accounts (README, "Demo accounts (dev only)"): only in `npm run dev`. In a production
+// build import.meta.env.DEV is false, so the list and its passwords are not in the bundle.
+const DEMO_ACCOUNTS: Array<{ role: Role; email: string; password: string }> = import.meta.env.DEV
+  ? [
+      { role: 'ADMIN', email: 'admin@wokandroll.test', password: 'AdminDemo2026' },
+      { role: 'STAFF', email: 'staff@wokandroll.test', password: 'StaffDemo2026' },
+      { role: 'VIEWER', email: 'viewer@wokandroll.test', password: 'ViewerDemo2026' },
+      { role: 'CUSTOMER', email: 'customer@wokandroll.test', password: 'CustomerDemo2026' },
+    ]
+  : [];
 
 /** Only a path inside this site, never another origin ("//evil.test" is refused). */
 function safeNext(value: string | null): string | null {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/login')
+  // "//host" and "/\host" would leave the site (a browser reads \ as /).
+  return value &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\') &&
+    !value.startsWith('/login')
     ? value
     : null;
 }
@@ -243,30 +252,32 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <details className="demo-accounts">
-          <summary>{t('login.demoTitle')}</summary>
-          <p>{t('login.demoText')}</p>
-          <ul>
-            {DEMO_ACCOUNTS.map((account) => (
-              <li key={account.email}>
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => {
-                    switchMode('login');
-                    setValues((current) => ({
-                      ...current,
-                      email: account.email,
-                      password: account.password,
-                    }));
-                  }}
-                >
-                  {t(`roles.${account.role}`)}: {account.email}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
+        {DEMO_ACCOUNTS.length > 0 && (
+          <details className="demo-accounts">
+            <summary>{t('login.demoTitle')}</summary>
+            <p>{t('login.demoText')}</p>
+            <ul>
+              {DEMO_ACCOUNTS.map((account) => (
+                <li key={account.email}>
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => {
+                      switchMode('login');
+                      setValues((current) => ({
+                        ...current,
+                        email: account.email,
+                        password: account.password,
+                      }));
+                    }}
+                  >
+                    {t(`roles.${account.role}`)}: {account.email}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
       <p className="auth-page__back">
         <Link className="text-link" to="/menu">

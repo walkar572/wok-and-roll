@@ -22,7 +22,7 @@ export const mainLinks: NavItem[] = [
 
 export const accountLinks: NavItem[] = [
   { to: '/account', label: 'nav.myOrders', loggedIn: true },
-  // Café orders, reports and the menu admin live in the admin panel (/admin) since v1.11.
+  // Café orders, reports and the menu admin live in the admin panel (/admin) since v1.3.
   { to: '/admin', label: 'nav.adminPanel', roles: ['ADMIN', 'STAFF', 'VIEWER'] },
 ];
 

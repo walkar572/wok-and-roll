@@ -10,7 +10,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
-/** Bodies of the admin panel API, ADMIN only (api-contract.md section 3.20, v1.11). */
+/** Bodies of the admin panel API, ADMIN only (api-contract.md section 3.20, v1.3). */
 public final class AdminPanelDtos {
 
   private AdminPanelDtos() {}

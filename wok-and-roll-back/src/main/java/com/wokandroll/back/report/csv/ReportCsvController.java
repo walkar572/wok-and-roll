@@ -12,38 +12,40 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Pattern;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** CSV of each sales report (api-contract.md section 3.19, #172), ADMIN and VIEWER. */
+/**
+ * CSV of each report (api-contract.md section 3.19, #172), ADMIN and VIEWER (the rule for {@code
+ * /api/v1/reports/**} in SecurityConfig). The same service as the JSON, so the same numbers and the
+ * same parameter errors as sections 3.16 and 3.17.
+ */
 @RestController
 @Validated
 @Tag(name = "Reports")
 public class ReportCsvController {
 
-  static final String TEXT_CSV = "text/csv";
-  private static final MediaType CSV_UTF8 = new MediaType("text", "csv", StandardCharsets.UTF_8);
+  static final String CSV = "text/csv";
+  private static final String CONTENT_TYPE = "text/csv; charset=UTF-8";
 
   private final ReportService reports;
-  private final SalesCsvWriter writer;
+  private final ReportCsvRenderer renderer;
 
-  public ReportCsvController(ReportService reports, SalesCsvWriter writer) {
+  public ReportCsvController(ReportService reports, ReportCsvRenderer renderer) {
     this.reports = reports;
-    this.writer = writer;
+    this.renderer = renderer;
   }
 
-  @GetMapping(value = "/api/v1/reports/sales-by-region.csv", produces = TEXT_CSV)
+  @GetMapping(value = "/api/v1/reports/sales-by-region.csv", produces = CSV)
   @Operation(
-      summary = "Sales by region as CSV, the same rows and numbers as the JSON",
+      summary = "Sales by region as CSV, the same numbers as the JSON",
       security = @SecurityRequirement(name = SecurityConfig.BEARER))
   @ApiResponse(responseCode = "200", description = "text/csv, as an attachment")
   @ApiResponse(
@@ -67,13 +69,13 @@ public class ReportCsvController {
           @RequestParam
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate to) {
-    String csv = writer.salesByRegion(reports.salesByRegion(from, to));
-    return attachment(csv, regionFileName(from, to));
+    byte[] body = renderer.salesByRegion(reports.salesByRegion(from, to));
+    return file(body, regionFileName(from, to));
   }
 
-  @GetMapping(value = "/api/v1/reports/sales-by-month.csv", produces = TEXT_CSV)
+  @GetMapping(value = "/api/v1/reports/sales-by-month.csv", produces = CSV)
   @Operation(
-      summary = "Sales by month as CSV, the same rows and numbers as the JSON",
+      summary = "Sales of one country by month as CSV, the same numbers as the JSON",
       security = @SecurityRequirement(name = SecurityConfig.BEARER))
   @ApiResponse(responseCode = "200", description = "text/csv, as an attachment")
   @ApiResponse(
@@ -94,17 +96,17 @@ public class ReportCsvController {
           @Pattern(regexp = CountryCodes.PATTERN, message = CountryCodes.MESSAGE)
           String country,
       @Parameter(example = "2026") @RequestParam int year) {
-    String csv = writer.salesByMonth(reports.salesByMonth(country, year));
-    return attachment(csv, monthFileName(country, year));
+    byte[] body = renderer.salesByMonth(reports.salesByMonth(country, year));
+    return file(body, monthFileName(country, year));
   }
 
-  private static ResponseEntity<byte[]> attachment(String csv, String fileName) {
+  private static ResponseEntity<byte[]> file(byte[] body, String fileName) {
     return ResponseEntity.ok()
-        .contentType(CSV_UTF8)
+        .header(HttpHeaders.CONTENT_TYPE, CONTENT_TYPE)
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
             ContentDisposition.attachment().filename(fileName).build().toString())
-        .body(csv.getBytes(StandardCharsets.UTF_8));
+        .body(body);
   }
 
   static String regionFileName(LocalDate from, LocalDate to) {

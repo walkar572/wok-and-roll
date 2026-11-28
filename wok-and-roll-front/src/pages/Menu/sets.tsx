@@ -1,4 +1,4 @@
-// Sets on the menu (contract v1.10): what is in a set, and how much it saves against its dishes
+// Sets on the menu (contract v1.3): what is in a set, and how much it saves against its dishes
 // bought one by one. The struck-through price is hidden from screen readers; they hear the words
 // ("Separately: 239 000,00 soʻm") instead, because a strike-through is not read out.
 import { productName, t } from '../../i18n';

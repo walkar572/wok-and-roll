@@ -1,20 +1,30 @@
 const { test, expect } = require('@playwright/test');
 const pricingExamples = require('../../../test-data/pricing-examples.json');
-const { addFirecrackerUdon } = require('./helpers/cart');
 const { kk, uz } = require('./helpers/text');
-const { chooseCity, chooseLanguage, citySwitcher, languageSwitcher } = require('./helpers/region');
+const { chooseCity, chooseLanguage, citySwitcher, languageSwitcher, startInUzbek } = require('./helpers/region');
 
 const kaz = pricingExamples.find((example) => example.country === 'KAZ');
 if (!kaz) throw new Error('No pricing example found for KAZ.');
 
-// Intl puts a no-break space between thousands, so the patterns use \s.
-const udonInUzbekistan = /55\s000,00\s*soʻm/;
-const udonInKazakhstan = /2\s190,00\s*₸/;
-// One udon in KAZ: 2,190.00 + VAT 20 % 438.00 = 2,628.00, below the 4,000 threshold: no discount.
-const cartTotalInKazakhstan = /2\s628,00\s*₸/;
+// The demo prices of pricing-examples.json (the QA runs with REAL_PRICES=false), with the sign of
+// the currency; the sum has no sign, so its name. A no-break space before the sign: \s.
+const udonInUzbekistan = /48,00\ssoʻm/;
+const udonInKazakhstan = /52,00\s₸/;
+// One udon in KAZ: 52.00 + VAT 20 % 10.40 = 62.40, below the 100 threshold: no discount.
+const cartTotalInKazakhstan = /62,40\s₸/;
+
+test.beforeEach(({ page }) => startInUzbek(page));
 
 const udonCard = (page, name) =>
   page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
+
+// Adds one Firecracker udon with the texts of the given language (helpers/cart.js is in English).
+async function addUdon(page, text) {
+  await udonCard(page, text.udon).getByRole('button', { name: text.udonAction }).click();
+  const details = page.getByRole('dialog');
+  await expect(details.getByRole('heading', { name: text.udon, exact: true })).toBeVisible();
+  await details.getByRole('button', { name: text.add }).click();
+}
 
 test('the city changes the prices and the currency, the language stays; both survive a reload', async ({ page }) => {
   await page.goto('/menu');
@@ -23,7 +33,7 @@ test('the city changes the prices and the currency, the language stays; both sur
   await expect(page.locator('html')).toHaveAttribute('lang', /^uz/);
   await expect(udonCard(page, uz.udon)).toContainText(udonInUzbekistan);
 
-  // Almaty: tenge, and still Uzbek (contract v1.9: the city does not depend on the language).
+  // Almaty: tenge, and still Uzbek (contract v1.3: the city does not depend on the language).
   await chooseCity(page, uz.almaty);
   await expect(page.locator('html')).toHaveAttribute('lang', /^uz/);
   await expect(udonCard(page, uz.udon)).toContainText(udonInKazakhstan);
@@ -38,7 +48,7 @@ test('the city changes the prices and the currency, the language stays; both sur
   await expect(languageSwitcher(page)).toHaveText('KK');
   await expect(udonCard(page, kk.udon)).toContainText(udonInKazakhstan);
 
-  await addFirecrackerUdon(page, kk);
+  await addUdon(page, kk);
   await page.getByRole('link', { name: kk.cartLink }).click();
   await expect(page.getByRole('heading', { name: kk.cartTitle, exact: true })).toBeVisible();
   await expect(page.getByText(kk.vat(kaz.expected.vatRate), { exact: true })).toBeVisible();
@@ -48,7 +58,7 @@ test('the city changes the prices and the currency, the language stays; both sur
   const receiptLine = receipt.getByRole('listitem');
   await expect(receiptLine).toHaveCount(1);
   await expect(receiptLine).toContainText(kk.udon);
-  await expect(receiptLine).toContainText(/1\s×\s2\s190,00\s*₸/);
+  await expect(receiptLine).toContainText(/1\s×\s52,00\s₸/);
 });
 
 test('British English and pounds in London; the brand words of the title stay', async ({ page }) => {
@@ -65,9 +75,9 @@ test('British English and pounds in London; the brand words of the title stay', 
 
   await page.goto('/menu');
   const udon = udonCard(page, 'Firecracker udon');
-  await expect(udon).toContainText('£3.45');
+  await expect(udon).toContainText('£50.50');
   await expect(udon).toContainText('350 g');
-  await expect(page.getByRole('link', { name: /^Basket, dishes:/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Cart, 0 items', exact: true })).toBeVisible();
 });
 
 test('American English and dollars in Boston, with roll sets cheaper than their rolls', async ({ page }) => {
@@ -76,19 +86,19 @@ test('American English and dollars in Boston, with roll sets cheaper than their 
   await chooseCity(page, uz.boston);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
   await expect(page.getByText('Prices for Boston, United States')).toBeVisible();
-  await expect(udonCard(page, 'Firecracker udon')).toContainText('$4.35');
-  await expect(page.getByRole('link', { name: /^Cart, dishes:/ })).toBeVisible();
+  await expect(udonCard(page, 'Firecracker udon')).toContainText('$53.00');
+  await expect(page.getByRole('link', { name: 'Cart, 0 items', exact: true })).toBeVisible();
 
-  // Philadelphia set: $15.75 instead of 2 Philadelphia rolls and a California roll ($18.85).
+  // Philadelphia set: $175.00 instead of 2 Philadelphia rolls and a California roll ($210.50).
   const set = udonCard(page, 'Philadelphia set');
   await expect(set).toContainText(/2\s×\sPhiladelphia roll, California roll/);
-  await expect(set).toContainText('$15.75');
-  await expect(set).toContainText('Separately: $18.85');
-  await expect(set).toContainText('Save 16%');
+  await expect(set).toContainText('$175.00');
+  await expect(set).toContainText('Separately: $210.50');
+  await expect(set).toContainText('Save 17%');
 
   // The modal lists the dishes of the set too.
   await set.getByRole('button', { name: /Philadelphia set/ }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('listitem')).toHaveText([/2\s×\sPhiladelphia roll/, 'California roll']);
-  await expect(dialog).toContainText('Separately: $18.85');
+  await expect(dialog).toContainText('Separately: $210.50');
 });

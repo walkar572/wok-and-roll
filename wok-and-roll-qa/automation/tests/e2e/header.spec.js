@@ -1,8 +1,10 @@
 const { test, expect } = require('@playwright/test');
 const { uz, citySelect } = require('./helpers/text');
-const { languageSwitcher } = require('./helpers/region');
+const { languageSwitcher, startInUzbek } = require('./helpers/region');
 
-test('the header stays on screen while the page scrolls, with the basket one tap away', async ({ page }) => {
+test.beforeEach(({ page }) => startInUzbek(page));
+
+test('the header stays on screen while the page scrolls, with the cart one tap away', async ({ page }) => {
   await page.goto('/');
   // The page is long only when the cafés and the favourites are there.
   await expect(page.getByRole('region', { name: uz.cafesTitle }).getByRole('article')).toHaveCount(2);

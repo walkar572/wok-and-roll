@@ -12,8 +12,8 @@ import com.wokandroll.back.admin.service.AdminCatalogService;
 import com.wokandroll.back.auth.SecurityConfig;
 import com.wokandroll.back.common.error.ErrorResponse;
 import com.wokandroll.back.common.web.CountryCodes;
-import com.wokandroll.back.common.web.PageRequest;
-import com.wokandroll.back.common.web.PageResponse;
+import com.wokandroll.back.common.web.Page;
+import com.wokandroll.back.common.web.PageToken;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -62,14 +62,14 @@ public class AdminCatalogController {
   @Operation(
       summary = "All products, hidden ones too, with the price and stock of one country",
       security = @SecurityRequirement(name = SecurityConfig.BEARER))
-  public PageResponse<AdminProductResponse> products(
+  public Page<AdminProductResponse> products(
       @Parameter(example = "UZB")
           @RequestParam
           @Pattern(regexp = CountryCodes.PATTERN, message = CountryCodes.MESSAGE)
           String country,
-      @RequestParam(required = false) Integer pageSize,
+      @RequestParam(required = false) String pageSize,
       @RequestParam(required = false) String pageToken) {
-    return service.products(country, PageRequest.of(pageSize, pageToken));
+    return service.products(country, PageToken.of(pageSize, pageToken));
   }
 
   @PostMapping("/products")

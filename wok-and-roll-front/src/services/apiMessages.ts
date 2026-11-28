@@ -20,6 +20,10 @@ const FIELD_MESSAGES: Record<string, MessageKey> = {
   fullName: 'login.nameRequired',
   phone: 'login.phoneInvalid',
   quantity: 'cart.quantityRule',
+  cardholder: 'payment.cardholderInvalid',
+  cardNumber: 'payment.cardNumberInvalid',
+  expiry: 'payment.expiryInvalid',
+  cvc: 'payment.cvcInvalid',
 };
 
 /** Codes that belong to one field: then the field gets the message of the code. */

@@ -84,6 +84,7 @@ export function PankoChat({ id, onClose }: PankoChatProps) {
   const [announcement, setAnnouncement] = useState('');
   const titleId = useId();
   const noteId = useId();
+  const privacyId = useId();
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -202,7 +203,7 @@ export function PankoChat({ id, onClose }: PankoChatProps) {
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
-      aria-describedby={noteId}
+      aria-describedby={`${privacyId} ${noteId}`}
       onKeyDown={onPanelKey}
     >
       <header className="panko-chat__head">
@@ -328,6 +329,10 @@ export function PankoChat({ id, onClose }: PankoChatProps) {
         </form>
       )}
 
+      {/* The questions go to the AI provider: no personal data. */}
+      <p id={privacyId} className="panko-chat__privacy">
+        {t('panko.privacy')}
+      </p>
       <p id={noteId} className="panko-chat__note">
         {t('panko.note')}
       </p>

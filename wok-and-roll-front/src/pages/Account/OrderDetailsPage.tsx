@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, ErrorMessage, Loader, Receipt } from '../../components/common';
 import { PagePlaceholder } from '../../components/layout/PagePlaceholder';
+import { PaymentPanel } from '../../components/payment/PaymentPanel';
 import { loadMyOrder } from '../../services/accountApi';
 import { ApiRequestError, guestErrorMessage, type OrderResponse } from '../../services/api';
 import { formatDate, formatDateTime } from '../../utils/dates';
@@ -96,7 +97,10 @@ export function OrderDetailsPage() {
               </dd>
             </div>
           </dl>
-          <Receipt quote={order} />
+          <div className="receipt-layout__side">
+            <Receipt quote={order} />
+            <PaymentPanel order={order} onPaid={(payment) => setOrder({ ...order, payment })} />
+          </div>
         </div>
       )}
     </section>

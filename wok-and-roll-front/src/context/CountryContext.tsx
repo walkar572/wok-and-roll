@@ -5,7 +5,7 @@ const COUNTRY_KEY = 'selectedCountry';
 const CITY_KEY = 'selectedCity';
 const ALL_KEY = 'allCities';
 
-/** A city the guest can choose, with the country it belongs to (contract v1.9). */
+/** A city the guest can choose, with the country it belongs to (contract v1.3). */
 export interface City {
   /** English, as the API gives it: the key for translations and for the cafés of the city. */
   name: string;

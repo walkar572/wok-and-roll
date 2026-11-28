@@ -1,8 +1,10 @@
 const { test, expect } = require('@playwright/test');
+const { startInUzbek } = require('./helpers/region');
 
-// The chat with Panko (contract v1.14, section 3.21). The AI is replaced by fixed answers in the
+// The chat with Panko (contract v1.3, section 3.21). The AI is replaced by fixed answers in the
 // format of the server (server-sent events), so the test needs no API key and is the same every
-// time. The texts are Uzbek, the language of the first visit.
+// time. The texts are Uzbek, chosen before the page opens.
+test.beforeEach(({ page }) => startInUzbek(page));
 
 const apiBaseUrl = process.env.API_BASE_URL || 'http://127.0.0.1:8080';
 const panko = 'Wok & Roll oshpazi Panko bilan chat';
@@ -13,7 +15,7 @@ function sse(events) {
 
 async function aiIs(page, enabled) {
   await page.route('**/api/v1/assistant', (route) =>
-    route.fulfill({ json: { enabled, model: enabled ? 'claude-opus-5-5' : null } }),
+    route.fulfill({ json: { enabled, model: enabled ? 'claude-haiku-5-5' : null } }),
   );
 }
 
@@ -54,6 +56,10 @@ test('Panko answers as he writes, with dish cards that open the dish', async ({ 
   const chat = await openChat(page);
   const log = chat.getByRole('log');
   await expect(log.getByText('Salom! Men Panko')).toBeVisible();
+  // under the input: the questions go to the AI provider, no personal data
+  await expect(chat).toContainText(
+    'Savollaringiz javob olish uchun sunʼiy intellekt provayderiga (Google yoki Anthropic) yuboriladi. Shaxsiy maʼlumotlarni yozmang.',
+  );
 
   // a ready question: the whole conversation goes with the city and the language
   await chat.getByRole('button', { name: 'Achchiqroq narsa xohlayman' }).click();

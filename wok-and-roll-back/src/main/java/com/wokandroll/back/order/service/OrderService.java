@@ -9,6 +9,7 @@ import com.wokandroll.back.order.repository.NewOrder;
 import com.wokandroll.back.order.repository.OrderRepository;
 import com.wokandroll.back.order.repository.OrderRepository.SavedOrder;
 import com.wokandroll.back.pricing.dto.PriceBreakdown;
+import com.wokandroll.back.slot.service.SlotService;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -36,7 +37,7 @@ public class OrderService {
 
   private final OrderValidator validator;
   private final OrderRepository repository;
-  private final SlotReservations slots;
+  private final SlotService slotService;
   private final OrderNumberGenerator numbers;
   private final RequestHasher hasher;
   private final TransactionTemplate transaction;
@@ -44,13 +45,13 @@ public class OrderService {
   public OrderService(
       OrderValidator validator,
       OrderRepository repository,
-      SlotReservations slots,
+      SlotService slotService,
       OrderNumberGenerator numbers,
       RequestHasher hasher,
       PlatformTransactionManager transactionManager) {
     this.validator = validator;
     this.repository = repository;
-    this.slots = slots;
+    this.slotService = slotService;
     this.numbers = numbers;
     this.hasher = hasher;
     this.transaction = new TransactionTemplate(transactionManager);
@@ -100,15 +101,15 @@ public class OrderService {
           "The price has changed: the total is now " + price.total().toPlainString());
     }
 
-    boolean reserved =
-        slots.reserve(
-            order.cafe().id(), order.orderDate(), order.slotStart(), order.cafe().slotCapacity());
-    if (!reserved) {
-      if (key != null && repository.findByKey(key).isPresent()) {
+    // Same transaction as the insert: SlotService has no @Transactional of its own, so the place
+    // is given back if the order fails later.
+    try {
+      slotService.reserve(order.cafe().id(), order.orderDate(), order.slotStart());
+    } catch (ApiException e) {
+      if (SLOT_FULL.equals(e.getCode()) && key != null && repository.findByKey(key).isPresent()) {
         throw new SameKeyInProgress(); // the last place was taken by this very request
       }
-      throw new ApiException(
-          HttpStatus.CONFLICT, SLOT_FULL, "This time slot is full, choose another one");
+      throw e;
     }
 
     for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {

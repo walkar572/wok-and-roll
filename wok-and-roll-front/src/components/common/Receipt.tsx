@@ -14,11 +14,13 @@ import { formatDate } from '../../utils/dates';
 export interface ReceiptProps {
   /** A cart quote or an order: both have the lines and the totals. */
   quote: CartQuote | OrderResponse;
+  /** The number of an order on the receipt; the success page shows it above the receipt already. */
+  showNumber?: boolean;
 }
 
 // The prices of a cart or an order, printed like a café receipt: the brand, the place, the dishes,
 // the totals and a barcode. The paper edges and the barcode are only CSS, the slogan is decoration.
-export function Receipt({ quote }: ReceiptProps) {
+export function Receipt({ quote, showNumber = true }: ReceiptProps) {
   const { t } = useI18n();
   const { country, city } = useCountry();
   const price = (amount: number) => formatPrice(amount, quote.currency);
@@ -30,9 +32,9 @@ export function Receipt({ quote }: ReceiptProps) {
           quote.scenario === 'PICKUP'
             ? cafeAddress(quote.cafe.address)
             : zoneName(quote.deliveryZone?.name ?? ''),
-          t('orderDetails.title', { number: quote.orderNumber }),
+          showNumber ? t('orderDetails.title', { number: quote.orderNumber }) : '',
           `${formatDate(quote.orderDate)}, ${clock(quote.slotStart)}–${clock(quote.slotEnd)}`,
-        ]
+        ].filter(Boolean)
       : [placeName(quote.country, quote.country === country ? city : undefined)];
 
   return (

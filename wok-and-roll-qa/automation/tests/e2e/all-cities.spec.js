@@ -1,8 +1,10 @@
 const { test, expect } = require('@playwright/test');
 const { uz } = require('./helpers/text');
-const { chooseCity, citySwitcher } = require('./helpers/region');
+const { chooseCity, citySwitcher, startInUzbek } = require('./helpers/region');
 
-// "All cities" (contract v1.12): every café of every city on the home page, but no prices and no
+test.beforeEach(({ page }) => startInUzbek(page));
+
+// "All cities" (contract v1.3): every café of every city on the home page, but no prices and no
 // ordering until one city is chosen, so nothing can be ordered "in all cities".
 
 test('All cities shows every café and asks for a city before the menu', async ({ page }) => {

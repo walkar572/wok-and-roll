@@ -59,7 +59,7 @@ export const router = createBrowserRouter([
           </RequireRole>
         ),
       },
-      // Reports and the café work list moved into the admin panel (v1.11); old links still work.
+      // Reports and the café work list moved into the admin panel (v1.3); old links still work.
       { path: '/reports', element: <Navigate to="/admin/reports" replace /> },
       { path: '/staff', element: <Navigate to="/admin/cafe-orders" replace /> },
       { path: '*', element: <NotFoundPage /> },

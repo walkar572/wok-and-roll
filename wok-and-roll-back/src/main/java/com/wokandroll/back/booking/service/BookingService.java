@@ -4,155 +4,161 @@ import com.wokandroll.back.booking.dto.BookingRequest;
 import com.wokandroll.back.booking.dto.BookingResponse;
 import com.wokandroll.back.booking.repository.BookingRepository;
 import com.wokandroll.back.booking.repository.BookingRepository.NewBooking;
-import com.wokandroll.back.booking.service.BookingValidator.ValidBooking;
-import com.wokandroll.back.cafe.repository.CafeRepository;
-import com.wokandroll.back.cafe.repository.CafeRepository.CafeRow;
+import com.wokandroll.back.booking.repository.BookingRepository.SavedBooking;
+import com.wokandroll.back.booking.repository.BookingRepository.TableRow;
 import com.wokandroll.back.common.error.ApiException;
-import com.wokandroll.back.common.time.CountryClock;
 import com.wokandroll.back.order.service.OrderNumberGenerator;
 import com.wokandroll.back.order.service.RequestHasher;
-import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Books a table (api-contract.md section 3.10, #174). The insert picks the smallest free table in
- * one statement; the exclusion constraint of the database makes double booking impossible. When
- * another guest wins the same table at the same moment (SQLSTATE 23P01), the next free table is
- * tried. Each try is one statement with its own commit, so a refused try does not break anything.
+ * Books a table (#174, api-contract.md §3.10). One database transaction: validate, then try the
+ * tables of the café with enough seats, the smallest first, until one is free. The database decides
+ * if a table is free (exclusion constraint), so two guests can never get the same table for the
+ * same time, also when they press the button at the same moment.
+ *
+ * <p>Idempotency as in §3.9: the same key and the same request again returns the first booking (a
+ * replay); the same key with another request is {@code IDEMPOTENCY_KEY_REUSED}.
  */
 @Service
 public class BookingService {
 
-  static final String PREFIX = "BK-";
-  static final int MAX_TRIES = 5;
+  static final String NUMBER_PREFIX = "BK-";
+  static final String NO_TABLE_AVAILABLE = "NO_TABLE_AVAILABLE";
+  static final String IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED";
 
-  private static final String EXCLUSION_VIOLATION = "23P01";
-  private static final String UNIQUE_VIOLATION = "23505";
+  /** A new number is drawn when the number is taken. 32^8 numbers: one retry is already rare. */
+  private static final int MAX_NUMBER_ATTEMPTS = 5;
 
-  private final BookingRepository bookings;
-  private final CafeRepository cafes;
-  private final CountryClock clock;
+  private final BookingValidator validator;
+  private final BookingRepository repository;
   private final OrderNumberGenerator numbers;
   private final RequestHasher hasher;
+  private final TransactionTemplate transaction;
 
   public BookingService(
-      BookingRepository bookings,
-      CafeRepository cafes,
-      CountryClock clock,
+      BookingValidator validator,
+      BookingRepository repository,
       OrderNumberGenerator numbers,
-      RequestHasher hasher) {
-    this.bookings = bookings;
-    this.cafes = cafes;
-    this.clock = clock;
+      RequestHasher hasher,
+      PlatformTransactionManager transactionManager) {
+    this.validator = validator;
+    this.repository = repository;
     this.numbers = numbers;
     this.hasher = hasher;
+    this.transaction = new TransactionTemplate(transactionManager);
   }
 
-  /** The booking and whether it is the replay of an earlier request with the same key. */
-  public record Result(BookingResponse booking, boolean replayed) {}
+  /** The booking and whether it is a replay of an earlier request with the same key. */
+  public record BookingResult(BookingResponse booking, boolean replayed) {}
 
-  public Result book(BookingRequest request, UUID key, Long userId) {
+  /**
+   * @param key the Idempotency-Key header, or null
+   * @param userId the id of the logged-in user, or null for a guest
+   */
+  public BookingResult book(BookingRequest request, UUID key, Long userId) {
     String hash = hasher.hash(request);
     if (key != null) {
-      Optional<Result> replay = replay(key, hash);
+      Optional<BookingResult> replay = replay(key, hash);
       if (replay.isPresent()) {
         return replay.get();
       }
     }
+    try {
+      return transaction.execute(status -> create(request, key, userId, hash));
+    } catch (SameKeyInProgress e) {
+      // Another request with this key was saved a moment ago. Our transaction is rolled back.
+      return replay(key, hash).orElseThrow(() -> e);
+    }
+  }
 
-    CafeRow cafe =
-        request.cafeId() == null ? null : cafes.findActive(request.cafeId()).orElse(null);
-    LocalDateTime now = cafe == null ? null : clock.now(cafe.countryCode());
-    ValidBooking valid = BookingValidator.validate(request, cafe, now);
+  private Optional<BookingResult> replay(UUID key, String hash) {
+    Optional<SavedBooking> saved = repository.findByKey(key);
+    if (saved.isEmpty()) {
+      return Optional.empty();
+    }
+    if (!saved.get().requestHash().equals(hash)) {
+      throw new ApiException(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          IDEMPOTENCY_KEY_REUSED,
+          "This Idempotency-Key was already used with a different request");
+    }
+    return repository
+        .findResponse(saved.get().bookingNumber())
+        .map(b -> new BookingResult(b, true));
+  }
 
-    ZoneId zone = ZoneId.of(valid.cafe().timeZone());
-    OffsetDateTime start = valid.date().atTime(valid.time()).atZone(zone).toOffsetDateTime();
-    OffsetDateTime end = start.plusMinutes(BookingRules.DURATION_MINUTES);
-
-    for (int attempt = 0; attempt < MAX_TRIES; attempt++) {
-      String number = numbers.next(PREFIX);
-      try {
-        Optional<Long> id =
-            bookings.insertIntoSmallestFreeTable(
-                new NewBooking(
-                    number,
-                    userId,
-                    valid.cafe().id(),
-                    valid.date(),
-                    valid.time(),
-                    valid.guests(),
-                    start,
-                    end,
-                    valid.contactName(),
-                    valid.contactPhone(),
-                    valid.contactEmail(),
-                    valid.comment(),
-                    key,
-                    hash));
-        if (id.isEmpty()) {
-          throw noTable(valid);
-        }
-        return new Result(bookings.findResponse(number).orElseThrow(), false);
-      } catch (DataIntegrityViolationException e) {
-        String state = sqlState(e);
-        if (UNIQUE_VIOLATION.equals(state) && key != null) {
-          // The same key arrived twice at the same moment: the other request saved it.
-          Optional<Result> replay = replay(key, hash);
-          if (replay.isPresent()) {
-            return replay.get();
-          }
-        }
-        if (!EXCLUSION_VIOLATION.equals(state) && !UNIQUE_VIOLATION.equals(state)) {
-          throw e;
-        }
-        // 23P01: another guest took that table just now; 23505: the number was taken. Try again.
+  private BookingResult create(BookingRequest request, UUID key, Long userId, String hash) {
+    ValidBooking booking = validator.validate(request);
+    for (TableRow table : repository.findTables(booking.cafe().id(), booking.guests())) {
+      Optional<String> number = tryTable(booking, table, key, userId, hash);
+      if (number.isPresent()) {
+        BookingResponse saved =
+            repository
+                .findResponse(number.get())
+                .orElseThrow(() -> new IllegalStateException("Saved booking not found"));
+        return new BookingResult(saved, false);
       }
     }
-    throw noTable(valid);
-  }
-
-  private Optional<Result> replay(UUID key, String hash) {
-    return bookings
-        .findByKey(key)
-        .map(
-            saved -> {
-              if (!saved.requestHash().equals(hash)) {
-                throw new ApiException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    "IDEMPOTENCY_KEY_REUSED",
-                    "This Idempotency-Key was used for another booking",
-                    Map.of("Idempotency-Key", "was used for another booking"));
-              }
-              return new Result(bookings.findResponse(saved.bookingNumber()).orElseThrow(), true);
-            });
-  }
-
-  private static ApiException noTable(ValidBooking valid) {
     String message =
         "No table for "
-            + valid.guests()
-            + (valid.guests() == 1 ? " guest" : " guests")
-            + " at "
-            + valid.time()
+            + booking.guests()
+            + " guests at "
+            + booking.time()
             + ". Please choose another time.";
-    return new ApiException(
-        HttpStatus.CONFLICT, "NO_TABLE_AVAILABLE", message, Map.of("time", message));
+    throw new ApiException(
+        HttpStatus.CONFLICT, NO_TABLE_AVAILABLE, message, Map.of("time", message));
   }
 
-  private static String sqlState(Throwable e) {
-    for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-      if (cause instanceof SQLException sql && sql.getSQLState() != null) {
-        return sql.getSQLState();
+  /**
+   * Books this table. Returns the booking number, or empty if the table is taken for this time. The
+   * insert never fails on a conflict (ON CONFLICT DO NOTHING), so when no row comes back this
+   * method finds out why: this very key was saved by a parallel request, the table is taken, or
+   * (very rarely) the number is taken and a new one is drawn.
+   */
+  private Optional<String> tryTable(
+      ValidBooking b, TableRow table, UUID key, Long userId, String hash) {
+    for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
+      String number = numbers.next(NUMBER_PREFIX);
+      NewBooking row =
+          new NewBooking(
+              number,
+              b.cafe().id(),
+              table.id(),
+              userId,
+              b.date(),
+              b.time(),
+              b.cafe().timeZone(),
+              b.guests(),
+              b.contactName(),
+              b.contactPhone(),
+              b.contactEmail(),
+              b.comment(),
+              key,
+              hash);
+      if (repository.insert(row).isPresent()) {
+        return Optional.of(number);
+      }
+      if (key != null && repository.findByKey(key).isPresent()) {
+        throw new SameKeyInProgress();
+      }
+      if (repository.isTableTaken(table.id(), b.date(), b.time(), b.cafe().timeZone())) {
+        return Optional.empty();
       }
     }
-    return null;
+    throw new IllegalStateException("Could not find a free booking number");
+  }
+
+  /** Inside the transaction: the request with this key is already saved. Rolls the work back. */
+  private static final class SameKeyInProgress extends RuntimeException {
+    SameKeyInProgress() {
+      super("Another request with the same Idempotency-Key was saved first", null, false, false);
+    }
   }
 }

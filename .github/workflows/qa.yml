@@ -35,6 +35,9 @@ jobs:
       DB_USERNAME: wokroll
       DB_PASSWORD: wokroll
       API_BASE_URL: http://127.0.0.1:8080
+      # The Playwright tests check numbers on the demo scale: no realistic price levels here
+      # (V2026_11_27_1000__realistic_prices.sql).
+      REAL_PRICES: 'false'
     steps:
       - uses: actions/checkout@v4
 

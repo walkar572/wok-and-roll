@@ -29,7 +29,7 @@ test('the error list at the top starts with the field that gets the focus (#161)
   await page.locator('dialog.modal[open]').getByRole('button', { name: /^Add/ }).click();
   await page.goto('/checkout');
 
-  for (const type of ['Collection', 'Delivery']) {
+  for (const type of ['Pickup', 'Delivery']) {
     await page.getByRole('radio', { name: type }).click();
     await page.getByRole('button', { name: 'Place order' }).click();
     const list = page.getByRole('alert').filter({ hasText: 'Check these details' }).getByRole('listitem');
@@ -38,7 +38,7 @@ test('the error list at the top starts with the field that gets the focus (#161)
   }
 });
 
-test('no free table: the form stays, and every attempt has its own Idempotency-Key (#183)', async ({ page }) => {
+test('no free table: the message is next to the time, the form stays, and every attempt has its own Idempotency-Key (#183, TC-191-34)', async ({ page }) => {
   const keys = [];
   await page.route('**/api/v1/bookings', (route) => {
     if (route.request().method() !== 'POST') return route.continue();
@@ -66,7 +66,9 @@ test('no free table: the form stays, and every attempt has its own Idempotency-K
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     await book.click();
     await expect.poll(() => keys.length).toBe(attempt);
-    await expect(page.getByText('There is no free table for this time and group.').first()).toBeVisible();
+    // next to the time field, with or without the field in the answer
+    await expect(page.locator('#booking-time-error')).toContainText('There is no free table for this time and group.');
+    await expect(time).toHaveAttribute('aria-invalid', 'true');
   }
 
   await expect(page.getByLabel('Guests')).toHaveValue('3');

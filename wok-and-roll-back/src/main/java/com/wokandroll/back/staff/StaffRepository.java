@@ -24,7 +24,7 @@ public class StaffRepository {
     return jdbc.sql(
             """
             SELECT o.order_number, o.slot_start, o.slot_end, o.scenario, o.status, o.contact_name,
-                   o.contact_phone, o.delivery_address, o.total, o.currency_code,
+                   o.contact_phone, o.delivery_address, o.total, o.currency_code, o.payment_status,
                    (SELECT coalesce(sum(i.quantity), 0) FROM order_item i WHERE i.order_id = o.id)
                      AS item_count
             FROM customer_order o
@@ -49,7 +49,8 @@ public class StaffRepository {
                     rs.getString("delivery_address"),
                     rs.getInt("item_count"),
                     rs.getBigDecimal("total"),
-                    rs.getString("currency_code").trim()))
+                    rs.getString("currency_code").trim(),
+                    rs.getString("payment_status")))
         .list();
   }
 
@@ -88,18 +89,18 @@ public class StaffRepository {
   public List<StaffBookingResponse> findBookings(long cafeId, LocalDate date) {
     return jdbc.sql(
             """
-            SELECT b.booking_number, b.booking_time, b.guests, t.seats, b.status, b.contact_name,
+            SELECT b.booking_number, b.start_time, b.guests, t.seats, b.status, b.contact_name,
                    b.contact_phone
             FROM booking b
             JOIN cafe_table t ON t.id = b.table_id
             WHERE b.cafe_id = :cafeId AND b.booking_date = :date
-            ORDER BY b.booking_time, b.booking_number
+            ORDER BY b.start_time, b.booking_number
             """)
         .param("cafeId", cafeId)
         .param("date", date)
         .query(
             (rs, i) -> {
-              LocalTime time = rs.getObject("booking_time", LocalTime.class);
+              LocalTime time = rs.getObject("start_time", LocalTime.class);
               return new StaffBookingResponse(
                   rs.getString("booking_number"),
                   time,

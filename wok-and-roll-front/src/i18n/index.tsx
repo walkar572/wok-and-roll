@@ -6,8 +6,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { useCountry } from '../context/CountryContext';
-import { INTL_LOCALE, isLocale, localeForCountry, type Locale } from './locales';
+import { DEFAULT_LOCALE, INTL_LOCALE, isLocale, type Locale } from './locales';
 import { setLocale, t } from './runtime';
 
 export * from './runtime';
@@ -35,15 +34,12 @@ function savedLanguage(): Locale | undefined {
 }
 
 /**
- * The language of the interface, chosen apart from the city (contract v1.9). On the first visit it
- * is the language of the country of the city; after that the choice is kept, and a new city never
- * changes it. Re-renders the app when it changes.
+ * The language of the interface, chosen apart from the city (contract v1.3). The first visit is
+ * always in English (UK); after that the choice is kept, and a new city never changes it.
+ * Re-renders the app when it changes.
  */
 export function I18nProvider({ children }: PropsWithChildren) {
-  const { country } = useCountry();
-  const [locale, setLanguage] = useState<Locale>(
-    () => savedLanguage() ?? localeForCountry(country),
-  );
+  const [locale, setLanguage] = useState<Locale>(() => savedLanguage() ?? DEFAULT_LOCALE);
   setLocale(locale);
 
   useEffect(() => {

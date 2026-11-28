@@ -73,7 +73,7 @@ class AssistantApiIntegrationTest {
   @BeforeEach
   void switchOn() {
     when(model.available()).thenReturn(true);
-    when(model.model()).thenReturn("claude-opus-5-5");
+    when(model.model()).thenReturn("claude-haiku-5-5");
   }
 
   /** The fake model answers with these pieces of text. */
@@ -177,7 +177,7 @@ class AssistantApiIntegrationTest {
     mvc.perform(get("/api/v1/assistant"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.enabled").value(true))
-        .andExpect(jsonPath("$.model").value("claude-opus-5-5"));
+        .andExpect(jsonPath("$.model").value("claude-haiku-5-5"));
   }
 
   @Test

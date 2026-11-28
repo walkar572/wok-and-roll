@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * One menu card: a dish with its price in the chosen country (api-contract.md 3.3). A set (v1.10)
+ * One menu card: a dish with its price in the chosen country (api-contract.md 3.3). A set (v1.3)
  * also has its dishes and their sum in this country, the regular price it is cheaper than.
  */
 public record ProductResponse(
@@ -41,10 +41,10 @@ public record ProductResponse(
     @Schema(
             description =
                 "No meat, fish or seafood, read from the ingredients (a set from its dishes);"
-                    + " false when the ingredients are not known (v1.16)",
+                    + " false when the ingredients are not known (v1.3)",
             example = "false")
         boolean vegetarian,
     @Schema(
-            description = "Has chili, spicy sauce or kimchi, read from the ingredients (v1.16)",
+            description = "Has chili, spicy sauce or kimchi, read from the ingredients (v1.3)",
             example = "true")
         boolean spicy) {}

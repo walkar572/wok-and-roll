@@ -11,8 +11,8 @@ import com.wokandroll.back.admin.service.AdminPanelService;
 import com.wokandroll.back.auth.SecurityConfig;
 import com.wokandroll.back.common.error.ErrorResponse;
 import com.wokandroll.back.common.web.CountryCodes;
-import com.wokandroll.back.common.web.PageRequest;
-import com.wokandroll.back.common.web.PageResponse;
+import com.wokandroll.back.common.web.Page;
+import com.wokandroll.back.common.web.PageToken;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The admin panel API, ADMIN only and read only (api-contract.md section 3.20, v1.11): the numbers
+ * The admin panel API, ADMIN only and read only (api-contract.md section 3.20, v1.3): the numbers
  * of a period, every order, booking, account and café. The lists use paging (section 1.1).
  */
 @RestController
@@ -88,7 +88,7 @@ public class AdminPanelController {
       description =
           "q looks in the order number, contact name, phone and email, and the account email.",
       security = @SecurityRequirement(name = SecurityConfig.BEARER))
-  public PageResponse<AdminOrderSummary> orders(
+  public Page<AdminOrderSummary> orders(
       @Parameter(example = "UZB")
           @RequestParam(required = false)
           @Pattern(regexp = CountryCodes.PATTERN, message = CountryCodes.MESSAGE)
@@ -112,11 +112,11 @@ public class AdminPanelController {
           @RequestParam(required = false)
           @Size(max = MAX_QUERY, message = "must be at most 100 characters")
           String q,
-      @RequestParam(required = false) Integer pageSize,
+      @RequestParam(required = false) String pageSize,
       @RequestParam(required = false) String pageToken) {
     return service.orders(
         new ListFilter(country, cafeId, status, from, to, AdminPanelService.query(q)),
-        PageRequest.of(pageSize, pageToken));
+        PageToken.of(pageSize, pageToken));
   }
 
   @GetMapping("/orders/{orderNumber}")
@@ -136,7 +136,7 @@ public class AdminPanelController {
       summary = "Every booking, newest day first, with filters",
       description = "q looks in the booking number, contact name, phone and email.",
       security = @SecurityRequirement(name = SecurityConfig.BEARER))
-  public PageResponse<AdminBookingSummary> bookings(
+  public Page<AdminBookingSummary> bookings(
       @Parameter(example = "UZB")
           @RequestParam(required = false)
           @Pattern(regexp = CountryCodes.PATTERN, message = CountryCodes.MESSAGE)
@@ -158,11 +158,11 @@ public class AdminPanelController {
           @RequestParam(required = false)
           @Size(max = MAX_QUERY, message = "must be at most 100 characters")
           String q,
-      @RequestParam(required = false) Integer pageSize,
+      @RequestParam(required = false) String pageSize,
       @RequestParam(required = false) String pageToken) {
     return service.bookings(
         new ListFilter(country, cafeId, status, from, to, AdminPanelService.query(q)),
-        PageRequest.of(pageSize, pageToken));
+        PageToken.of(pageSize, pageToken));
   }
 
   @GetMapping("/users")
@@ -170,7 +170,7 @@ public class AdminPanelController {
       summary = "Every account, newest first, with its number of orders; never a password hash",
       description = "q looks in the email, name and phone.",
       security = @SecurityRequirement(name = SecurityConfig.BEARER))
-  public PageResponse<AdminUserSummary> users(
+  public Page<AdminUserSummary> users(
       @Parameter(example = "CUSTOMER")
           @RequestParam(required = false)
           @Pattern(regexp = ROLE, message = "must be one of ADMIN, STAFF, VIEWER, CUSTOMER")
@@ -179,9 +179,9 @@ public class AdminPanelController {
           @RequestParam(required = false)
           @Size(max = MAX_QUERY, message = "must be at most 100 characters")
           String q,
-      @RequestParam(required = false) Integer pageSize,
+      @RequestParam(required = false) String pageSize,
       @RequestParam(required = false) String pageToken) {
-    return service.users(role, AdminPanelService.query(q), PageRequest.of(pageSize, pageToken));
+    return service.users(role, AdminPanelService.query(q), PageToken.of(pageSize, pageToken));
   }
 
   @GetMapping("/cafes")

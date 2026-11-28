@@ -22,9 +22,9 @@ import org.springframework.context.annotation.Configuration;
  *   <li>{@code ANTHROPIC_API_KEY} or {@code GEMINI_API_KEY}: the key of the provider. With both,
  *       Claude is used unless {@code ASSISTANT_PROVIDER} says otherwise.
  *   <li>{@code ASSISTANT_PROVIDER}: {@code anthropic} or {@code gemini} (optional).
- *   <li>{@code ASSISTANT_MODEL}: default {@code claude-opus-5-5}. For Gemini a list separated by
- *       commas, the first answers while it has quota left and is fast; default {@code
- *       gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-flash-lite-latest}.
+ *   <li>{@code ASSISTANT_MODEL}: default {@code claude-haiku-5-5}, the small fast model. For Gemini
+ *       a list separated by commas, the first answers while it has quota left and is fast; default
+ *       {@code gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-flash-lite-latest}.
  *   <li>{@code ASSISTANT_EFFORT}: how much the model thinks before it answers. Claude: effort,
  *       default {@code low}; Gemini: thinking level, default {@code minimal}. Short answers, fast
  *       and cheap.
@@ -35,7 +35,7 @@ class AssistantConfig {
 
   private static final Logger log = LoggerFactory.getLogger(AssistantConfig.class);
 
-  static final String DEFAULT_MODEL = "claude-opus-5-5";
+  static final String DEFAULT_MODEL = "claude-haiku-5-5";
 
   @Bean
   ChatModel chatModel(

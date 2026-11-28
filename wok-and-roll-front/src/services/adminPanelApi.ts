@@ -1,4 +1,4 @@
-// The admin panel API, ADMIN only and read only (API contract §3.20, v1.11). Changes go through
+// The admin panel API, ADMIN only and read only (API contract §3.20, v1.3). Changes go through
 // the APIs that own them: the order status through the staff API (§3.14, changeOrderStatus).
 import { parseOrderResponse, requestJson, type OrderResponse, type OrderStatus } from './api';
 import type { Role } from './authToken';

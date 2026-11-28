@@ -17,6 +17,10 @@ services:
       ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
       ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
       ASSISTANT_EFFORT: ${ASSISTANT_EFFORT:-}
+      ASSISTANT_DAILY_LIMIT: ${ASSISTANT_DAILY_LIMIT:-300}
+      # Real price levels per country (V2026_11_27_1000, V2026_11_27_1200); false keeps the
+      # demo scale of the tests. Only a new database takes a change.
+      REAL_PRICES: ${REAL_PRICES:-true}
       # A small server: the heap stays well under the memory of a 2 GB machine.
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
 
@@ -24,6 +28,8 @@ services:
     build:
       context: .
       dockerfile: wok-and-roll-front/Dockerfile
+      args:
+        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-}
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}

@@ -8,7 +8,7 @@ import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { isPanelRole, panelHome, sectionOf, sectionsFor } from './panelSections';
 
 /**
- * The admin panel (API contract v1.11): its own screen with a dark side menu, without the header
+ * The admin panel (API contract v1.3): its own screen with a dark side menu, without the header
  * and footer of the shop. Only ADMIN, STAFF and VIEWER get in, each to the sections of the role;
  * the server checks the role again on every request.
  */

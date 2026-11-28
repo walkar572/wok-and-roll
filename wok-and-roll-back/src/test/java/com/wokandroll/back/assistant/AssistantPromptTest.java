@@ -55,21 +55,20 @@ class AssistantPromptTest {
               new CategoryResponse(2, "Sets"),
               new CategoryResponse(3, "Empty")),
           List.of(
-              product(
-                  1, 1, "Philadelphia", "Salmon, cream cheese.", "65000", true, null, List.of()),
-              product(2, 1, "Dragon roll", "Eel, avocado.", "72000.5", false, null, List.of()),
+              product(1, 1, "Philadelphia", "Salmon, cream cheese.", "68", true, null, List.of()),
+              product(2, 1, "Dragon roll", "Eel, avocado.", "76.5", false, null, List.of()),
               product(
                   3,
                   2,
                   "Big set",
                   "Ignored for a set",
-                  "180000",
+                  "159",
                   true,
-                  "209000",
+                  "191",
                   List.of(
                       new SetItemResponse(1, "Philadelphia", 2),
                       new SetItemResponse(2, "Dragon roll", 1)))),
-          Map.of(1L, List.of(new ModifierResponse(4, "SIZE", "Large", new BigDecimal("15000")))),
+          Map.of(1L, List.of(new ModifierResponse(4, "SIZE", "Large", new BigDecimal("12")))),
           List.of(
               new CafeResponse(
                   1,
@@ -85,8 +84,8 @@ class AssistantPromptTest {
                   69.0)),
           List.of(
               new DeliveryZoneResponse(
-                  1, "UZB", "Tashkent: Center", 1, new BigDecimal("15000"), "UZS", 45)),
-          List.of(new DiscountTier(new BigDecimal("300000"), new BigDecimal("5.00"))));
+                  1, "UZB", "Tashkent: Center", 1, new BigDecimal("20"), "UZS", 45)),
+          List.of(new DiscountTier(new BigDecimal("500"), new BigDecimal("5.00"))));
 
   @Test
   void listsTheMenuWithIdsPricesPortionsAndOptions() {
@@ -98,13 +97,13 @@ class AssistantPromptTest {
         .contains("with the word for sum in the guest's language")
         .contains("## Rolls")
         .contains(
-            "- Philadelphia [[dish:1]]: 65000 UZS; 8 pcs, 250 g; Salmon, cream cheese.; has fish"
-                + " or seafood; options: Large (+15000, size)")
+            "- Philadelphia [[dish:1]]: 68.00 UZS; 8 pcs, 250 g; Salmon, cream cheese.; has fish"
+                + " or seafood; options: Large (+12.00, size)")
         .contains(
-            "- Dragon roll [[dish:2]]: 72000.50 UZS; 8 pcs, 250 g; Eel, avocado.; has fish or"
+            "- Dragon roll [[dish:2]]: 76.50 UZS; 8 pcs, 250 g; Eel, avocado.; has fish or"
                 + " seafood; OUT OF STOCK")
         .contains(
-            "- Big set [[dish:3]]: 180000 UZS (209000 for its dishes one by one, saves 13%); 24"
+            "- Big set [[dish:3]]: 159.00 UZS (191.00 for its dishes one by one, saves 16%); 24"
                 + " pcs, 250 g; contains 2 x Philadelphia, Dragon roll; has fish or seafood")
         .contains("follow these words for any wish about meat, fish, a vegetarian meal or spice")
         .contains("recommend only dishes whose price is at most that amount")
@@ -121,20 +120,20 @@ class AssistantPromptTest {
         .contains(
             "- Wok & Roll Chilanzar, Tashkent: 12 Bunyodkor Ave; open every day 10:00-22:00 local"
                 + " time; phone +998712000001")
-        .contains("- Tashkent: Center: fee 15000 UZS, about 45 min")
+        .contains("- Tashkent: Center: fee 20.00 UZS, about 45 min")
         .contains("- VAT 12% is added at checkout.")
-        .contains("from 300000 UZS 5%");
+        .contains("from 500.00 UZS 5%");
   }
 
   @Test
-  void pricesToTheGuestCarryTheSignOfTheCurrencyNotItsCode() {
+  void pricesToTheGuestCarryTheSignOfTheCurrencyLikeTheWebsite() {
     assertThat(AssistantPrompt.currencyRule("UAH"))
         .contains("with the sign ₴ instead of the code UAH")
-        .contains("259 ₴ or ₴259");
-    assertThat(AssistantPrompt.currencyRule("GEL")).contains("sign ₾");
-    assertThat(AssistantPrompt.currencyRule("UZS")).contains("sum has no sign");
+        .contains("₴9.95 in English, 9,95 ₴ in the other languages");
+    assertThat(AssistantPrompt.currencyRule("GBP")).contains("sign £");
+    assertThat(AssistantPrompt.currencyRule("UZS")).contains("the word for sum").contains("soʻm");
     assertThat(AssistantPrompt.currencyRule("EUR"))
-        .isEqualTo("Write prices to the guest with the code EUR.");
+        .isEqualTo("Write every price to the guest with the code EUR.");
   }
 
   @Test

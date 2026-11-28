@@ -1,8 +1,9 @@
 // Interface texts the E2E tests look for (wok-and-roll-front/src/i18n/messages). The first visit is
-// in Uzbek, the language of the default city, Tashkent; the language is chosen apart from the city.
+// in English (UK), in Tashkent; the tests in Uzbek choose Uzbek first (startInUzbek in region.js).
+// The language is chosen apart from the city.
 const uz = {
   udon: 'Achchiq udon',
-  udonAction: /^(Batafsil|Tanlash): Achchiq udon$/,
+  udonAction: /^(Batafsil|Tanlash), Achchiq udon$/,
   add: /^Qoʻshish ·/,
   cart: (count) => 'Savat, taomlar: ' + count,
   cartLink: /^Savat, taomlar:/,
@@ -37,7 +38,7 @@ const uz = {
 
 const kk = {
   udon: 'Ащы удон',
-  udonAction: /^(Толығырақ|Таңдау): Ащы удон$/,
+  udonAction: /^(Толығырақ|Таңдау), Ащы удон$/,
   add: /^Қосу ·/,
   cartLink: /^Себет, тағамдар:/,
   cartTitle: 'Себет',

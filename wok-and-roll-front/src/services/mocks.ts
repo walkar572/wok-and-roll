@@ -105,5 +105,6 @@ export function mockPlaceOrder(request: OrderRequest): OrderResponse {
     deliveryAddress: request.scenario === 'DELIVERY' ? request.deliveryAddress : null,
     contactName: request.contactName,
     contactPhone: request.contactPhone,
+    payment: { status: 'UNPAID', paidAt: null, cardBrand: null, cardLast4: null },
   };
 }

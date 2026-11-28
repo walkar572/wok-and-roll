@@ -133,6 +133,8 @@ export interface StaffOrder {
   itemCount: number;
   total: number;
   currency: string;
+  /** PAID online (contract §3.22): the café takes no money. */
+  paid: boolean;
 }
 
 export interface StaffBooking {
@@ -161,6 +163,7 @@ function parseStaffOrder(value: unknown): StaffOrder {
     itemCount: num(item, 'itemCount', source),
     total: num(item, 'total', source),
     currency: str(item, 'currency', source),
+    paid: item.paymentStatus === 'PAID',
   };
 }
 

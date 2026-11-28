@@ -36,6 +36,6 @@ public record ProductDetailResponse(
         BigDecimal regularPrice,
     @Schema(description = "The dishes of a set in their order; empty for a dish")
         List<SetItemResponse> setItems,
-    @Schema(description = "No meat, fish or seafood (same as 3.3, v1.16)", example = "false")
+    @Schema(description = "No meat, fish or seafood (same as 3.3, v1.3)", example = "false")
         boolean vegetarian,
-    @Schema(description = "Spicy (same as 3.3, v1.16)", example = "true") boolean spicy) {}
+    @Schema(description = "Spicy (same as 3.3, v1.3)", example = "true") boolean spicy) {}

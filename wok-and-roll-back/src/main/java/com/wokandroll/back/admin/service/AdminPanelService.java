@@ -15,8 +15,8 @@ import com.wokandroll.back.admin.repository.AdminPanelRepository.OrderExtras;
 import com.wokandroll.back.admin.repository.AdminPanelRepository.ScenarioCounts;
 import com.wokandroll.back.common.error.ApiException;
 import com.wokandroll.back.common.error.NotFoundException;
-import com.wokandroll.back.common.web.PageRequest;
-import com.wokandroll.back.common.web.PageResponse;
+import com.wokandroll.back.common.web.Page;
+import com.wokandroll.back.common.web.PageToken;
 import com.wokandroll.back.order.dto.OrderResponse;
 import com.wokandroll.back.order.repository.OrderRepository;
 import com.wokandroll.back.report.dto.SalesByRegionResponse;
@@ -28,7 +28,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * The admin panel: everything the shop knows, read only (api-contract.md section 3.20, v1.11).
+ * The admin panel: everything the shop knows, read only (api-contract.md section 3.20, v1.3).
  * Changes go through the APIs that already own them: order status through the staff API (section
  * 3.14), the menu through the admin catalog API (section 3.15).
  */
@@ -78,9 +78,9 @@ public class AdminPanelService {
         panel.topDishes(from, to, TOP_DISHES));
   }
 
-  public PageResponse<AdminOrderSummary> orders(ListFilter filter, PageRequest page) {
+  public Page<AdminOrderSummary> orders(ListFilter filter, PageToken page) {
     checkDates(filter);
-    return PageResponse.of(panel.findOrders(filter, page.pageSize() + 1, page.offset()), page);
+    return page(panel.findOrders(filter, page.pageSize() + 1, page.offset()), page);
   }
 
   public AdminOrderResponse order(String orderNumber) {
@@ -93,13 +93,13 @@ public class AdminPanelService {
         order, extras.contactEmail(), extras.comment(), extras.account(), extras.updatedAt());
   }
 
-  public PageResponse<AdminBookingSummary> bookings(ListFilter filter, PageRequest page) {
+  public Page<AdminBookingSummary> bookings(ListFilter filter, PageToken page) {
     checkDates(filter);
-    return PageResponse.of(panel.findBookings(filter, page.pageSize() + 1, page.offset()), page);
+    return page(panel.findBookings(filter, page.pageSize() + 1, page.offset()), page);
   }
 
-  public PageResponse<AdminUserSummary> users(String role, String query, PageRequest page) {
-    return PageResponse.of(panel.findUsers(role, query, page.pageSize() + 1, page.offset()), page);
+  public Page<AdminUserSummary> users(String role, String query, PageToken page) {
+    return page(panel.findUsers(role, query, page.pageSize() + 1, page.offset()), page);
   }
 
   public AdminCafeListResponse cafes() {
@@ -123,5 +123,12 @@ public class AdminPanelService {
 
   private static long sum(Map<String, Long> counts) {
     return counts.values().stream().mapToLong(Long::longValue).sum();
+  }
+
+  /** One page from rows read with one extra row, as MyOrdersService does (Nodir's paging). */
+  private static <T> Page<T> page(List<T> rowsPlusOne, PageToken token) {
+    boolean hasMore = rowsPlusOne.size() > token.pageSize();
+    List<T> items = hasMore ? rowsPlusOne.subList(0, token.pageSize()) : rowsPlusOne;
+    return new Page<>(List.copyOf(items), token.next(hasMore));
   }
 }

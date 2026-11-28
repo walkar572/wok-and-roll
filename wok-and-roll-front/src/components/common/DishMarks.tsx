@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 
 /**
  * The marks under a dish: spicy in red with a chili, vegetarian in green with a leaf. The server
- * reads them from the ingredients (contract v1.16); a dish with neither shows nothing.
+ * reads them from the ingredients (contract v1.3); a dish with neither shows nothing.
  */
 export function DishMarks({
   product,

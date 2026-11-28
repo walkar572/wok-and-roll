@@ -117,7 +117,12 @@ export default function CafeMap({
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
-        attributionControl: { compact: true },
+        // The credit of the map data is always open, never behind an "i" button.
+        attributionControl: {
+          compact: false,
+          customAttribution:
+            '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>',
+        },
         locale: {
           'Map.Title': labels.map,
           'NavigationControl.ZoomIn': labels.zoomIn,

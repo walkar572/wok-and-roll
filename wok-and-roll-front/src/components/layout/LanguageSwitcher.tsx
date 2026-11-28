@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n';
 
 /**
  * The language switcher in the header: only the texts change, the city and its prices stay
- * (contract v1.9). Every language is written in itself ("Oʻzbekcha", "English (US)"), so a guest
+ * (contract v1.3). Every language is written in itself ("Oʻzbekcha", "English (US)"), so a guest
  * who does not read the current language still finds their own. Radix Select gives the listbox
  * keyboard support (arrows, Home/End, typing, Escape) and the ARIA roles.
  */

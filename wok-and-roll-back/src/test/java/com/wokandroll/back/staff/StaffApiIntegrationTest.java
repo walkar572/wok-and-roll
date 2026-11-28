@@ -51,7 +51,12 @@ class StaffApiIntegrationTest {
         .andExpect(jsonPath("$.items[*].orderNumber", hasItem(number)));
 
     changeStatus(number, "CONFIRMED", "STAFF").andExpect(status().isOk());
+    // NEW is never a status staff set: a validation error, not a conflict
     changeStatus(number, "NEW", "STAFF")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    // a real conflict: back from CONFIRMED to... CONFIRMED again is not a change
+    changeStatus(number, "CONFIRMED", "STAFF")
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("INVALID_STATUS_CHANGE"));
     changeStatus(number, "DONE", "ADMIN")
@@ -115,7 +120,7 @@ class StaffApiIntegrationTest {
                         """
                         {"country": "UZB", "orderDate": "%s", "scenario": "PICKUP", "cafeId": 1,
                          "slotStart": "%s", "contactName": "Staff Test",
-                         "contactPhone": "+998901234567", "expectedTotal": 176249.00,
+                         "contactPhone": "+998901234567", "expectedTotal": 138.32,
                          "items": [{"productId": 1, "quantity": 2, "modifierIds": []}]}
                         """
                             .formatted(date, slot)))

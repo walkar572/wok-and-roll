@@ -4,10 +4,11 @@
 # First time only, create .env with a JWT secret (the file is in .gitignore):
 #   echo "JWT_SECRET=$(openssl rand -base64 48)" > .env
 # Panko's AI chat is on only with an API key of Anthropic or Google; add it to the same .env (never
-# commit it). ASSISTANT_MODEL and ASSISTANT_EFFORT are optional (defaults in AssistantConfig):
-#   ANTHROPIC_API_KEY=sk-ant-...    (Claude, default claude-opus-5-5)
+# commit it). The other settings are optional (defaults in AssistantConfig and AssistantRateLimiter):
+#   ANTHROPIC_API_KEY=sk-ant-...    (Claude, default model claude-haiku-5-5)
 #   GEMINI_API_KEY=...              (Gemini, default gemini-3.1-flash-lite, then gemini-3.5-flash-lite
 #                                    and gemini-flash-lite-latest while it is overloaded, slow or out of quota)
+#   ASSISTANT_MODEL, ASSISTANT_EFFORT, ASSISTANT_DAILY_LIMIT (questions a day on the whole site, 300)
 services:
   db:
     image: postgres:16
@@ -33,11 +34,15 @@ services:
       DB_USERNAME: ${DB_USERNAME:-wokroll}
       DB_PASSWORD: ${DB_PASSWORD:-wokroll}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env, see the comment at the top of this file}
+      # Realistic price levels per country (V2026_11_27_1000__realistic_prices.sql). For the demo
+      # scale of the tests use REAL_PRICES=false with a new database (docker compose down -v).
+      REAL_PRICES: ${REAL_PRICES:-true}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
       ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
       ASSISTANT_EFFORT: ${ASSISTANT_EFFORT:-}
+      ASSISTANT_DAILY_LIMIT: ${ASSISTANT_DAILY_LIMIT:-300}
     ports:
       - "8080:8080"
     depends_on:

@@ -3,8 +3,8 @@ package com.wokandroll.back.staff;
 import com.wokandroll.back.cafe.repository.CafeRepository;
 import com.wokandroll.back.common.error.ApiException;
 import com.wokandroll.back.common.error.NotFoundException;
-import com.wokandroll.back.common.web.PageRequest;
-import com.wokandroll.back.common.web.PageResponse;
+import com.wokandroll.back.common.web.Page;
+import com.wokandroll.back.common.web.PageToken;
 import com.wokandroll.back.order.dto.OrderResponse;
 import com.wokandroll.back.order.repository.OrderRepository;
 import com.wokandroll.back.slot.service.SlotService;
@@ -25,6 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class StaffService {
+
+  /** The statuses staff can set. */
+  private static final Set<String> TARGETS = Set.of("CONFIRMED", "DONE", "CANCELLED");
 
   /** Allowed status changes: NEW → CONFIRMED → DONE, NEW or CONFIRMED → CANCELLED. */
   static final Map<String, Set<String>> NEXT =
@@ -47,10 +50,9 @@ public class StaffService {
     this.slots = slots;
   }
 
-  public PageResponse<StaffOrderResponse> orders(long cafeId, LocalDate date, PageRequest page) {
+  public Page<StaffOrderResponse> orders(long cafeId, LocalDate date, PageToken page) {
     checkCafe(cafeId);
-    return PageResponse.of(
-        staff.findOrders(cafeId, date, page.pageSize() + 1, page.offset()), page);
+    return page(staff.findOrders(cafeId, date, page.pageSize() + 1, page.offset()), page);
   }
 
   public List<StaffBookingResponse> bookings(long cafeId, LocalDate date) {
@@ -66,7 +68,8 @@ public class StaffService {
             .lockOrder(orderNumber)
             .orElseThrow(() -> new NotFoundException("Order " + orderNumber + " not found"));
     String next = status == null ? "" : status.trim();
-    if (!NEXT.containsKey(next)) {
+    // NEW is where an order starts, never where staff move it: 400, not 409.
+    if (!TARGETS.contains(next)) {
       throw new ApiException(
           HttpStatus.BAD_REQUEST,
           "VALIDATION_ERROR",
@@ -95,5 +98,12 @@ public class StaffService {
           "Unknown café",
           Map.of("cafeId", "Café " + cafeId + " does not exist or is closed"));
     }
+  }
+
+  /** One page from rows read with one extra row, as MyOrdersService does (Nodir's paging). */
+  private static <T> Page<T> page(List<T> rowsPlusOne, PageToken token) {
+    boolean hasMore = rowsPlusOne.size() > token.pageSize();
+    List<T> items = hasMore ? rowsPlusOne.subList(0, token.pageSize()) : rowsPlusOne;
+    return new Page<>(List.copyOf(items), token.next(hasMore));
   }
 }

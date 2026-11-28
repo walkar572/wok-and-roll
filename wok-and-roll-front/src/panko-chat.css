@@ -401,6 +401,17 @@
   background: var(--color-bg-subtle);
 }
 
+/* The privacy line under the input, then the note: small, but at the contrast of body text. */
+.panko-chat__privacy {
+  margin: 0;
+  padding: 6px 14px 0;
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .panko-chat__note {
   margin: 0;
   padding: 4px 14px 10px;
@@ -449,12 +460,9 @@
   }
 }
 
-/* A phone: the chat takes the whole screen, above the header; Panko waits behind it. */
+/* A phone: the chat takes the whole screen, above the header; Panko waits behind it (there the
+   dock is in the page, not fixed, so the chat itself is above the header). */
 @media (max-width: 767px) {
-  .mascot-dock.is-chatting {
-    z-index: 70;
-  }
-
   .mascot-dock.is-chatting > .mascot,
   .mascot-dock.is-chatting > .mascot-toggle {
     visibility: hidden;
@@ -462,6 +470,7 @@
 
   .panko-chat {
     position: fixed;
+    z-index: 70;
     inset: 0;
     width: auto;
     height: auto;

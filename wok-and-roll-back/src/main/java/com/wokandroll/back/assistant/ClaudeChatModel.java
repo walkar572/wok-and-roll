@@ -5,9 +5,7 @@ import com.anthropic.core.http.StreamResponse;
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
-import com.anthropic.models.beta.AnthropicBeta;
 import com.anthropic.models.beta.messages.BetaCacheControlEphemeral;
-import com.anthropic.models.beta.messages.BetaFallbacksParam;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaRawMessageStreamEvent;
 import com.anthropic.models.beta.messages.BetaStopReason;
@@ -18,9 +16,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
- * Panko on Claude, through the official Anthropic Java SDK (the beta Messages endpoint, for the
- * server-side refusal fallback). The answer is streamed; thinking runs as the model decides
- * (adaptive) and is not shown.
+ * Panko on Claude, through the official Anthropic Java SDK (the beta Messages endpoint). The
+ * default model is the small, fast Haiku; the answer is streamed, and thinking runs as the model
+ * decides (adaptive) and is not shown.
  *
  * <p>Cost: the rules and the menu are one system block with a 1-hour cache breakpoint, so every
  * guest of a country reads the same cached prefix; only the language, the city and the time (the
@@ -51,17 +49,6 @@ final class ClaudeChatModel implements ChatModel {
     return model;
   }
 
-  /**
-   * The models with the server-side refusal fallback ({@code fallbacks: "default"}): when the model
-   * declines, the API answers with a fallback model in the same call. Others (Haiku) have none, and
-   * the parameter would be refused.
-   */
-  static boolean hasFallbacks(String model) {
-    return model.startsWith("claude-opus-5")
-        || model.startsWith("claude-fable-5")
-        || model.startsWith("claude-sonnet-5-5");
-  }
-
   @Override
   public Outcome stream(
       String instructions, String context, List<Turn> turns, Consumer<String> onText) {
@@ -80,11 +67,6 @@ final class ClaudeChatModel implements ChatModel {
                         .build(),
                     BetaTextBlockParam.builder().text(context).build()))
             .outputConfig(BetaOutputConfig.builder().effort(effort).build());
-    if (hasFallbacks(model)) {
-      params
-          .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
-          .fallbacks(BetaFallbacksParam.ofDefault());
-    }
     for (Turn turn : turns) {
       if (turn.fromGuest()) {
         params.addUserMessage(turn.text());

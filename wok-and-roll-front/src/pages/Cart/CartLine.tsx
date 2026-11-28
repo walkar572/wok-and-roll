@@ -137,13 +137,7 @@ export function CartLine({
               +
             </button>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="small"
-            aria-label={t('cart.removeItem', { name })}
-            onClick={onRemove}
-          >
+          <Button type="button" variant="ghost" size="small" onClick={onRemove}>
             {t('cart.remove')}
           </Button>
         </div>

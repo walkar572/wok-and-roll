@@ -62,4 +62,37 @@ class AssistantRateLimiterTest {
 
     assertThat(limiter.tryAcquire("10.0.0.1")).isZero();
   }
+
+  @Test
+  void theWholeSiteGetsAFixedNumberOfQuestionsADay() {
+    TestClock clock = new TestClock();
+    AssistantRateLimiter limiter = new AssistantRateLimiter(clock, 3);
+    assertThat(limiter.tryAcquire("10.0.0.1")).isZero();
+    assertThat(limiter.tryAcquire("10.0.0.2")).isZero();
+    assertThat(limiter.dayOver()).isFalse();
+    assertThat(limiter.tryAcquire("10.0.0.3")).isZero();
+
+    assertThat(limiter.dayOver()).isTrue();
+    assertThat(limiter.tryAcquire("10.0.0.4")).isEqualTo(AssistantRateLimiter.DAY_OVER);
+    assertThat(limiter.tryAcquire("10.0.0.1"))
+        .as("not counted")
+        .isEqualTo(AssistantRateLimiter.DAY_OVER);
+
+    // a new day (UTC) starts from zero
+    clock.advance(Duration.ofHours(14));
+    assertThat(limiter.dayOver()).isFalse();
+    assertThat(limiter.tryAcquire("10.0.0.4")).isZero();
+  }
+
+  @Test
+  void aQuestionOverTheLimitOfOneIpDoesNotUseTheDay() {
+    TestClock clock = new TestClock();
+    AssistantRateLimiter limiter = new AssistantRateLimiter(clock, 21);
+    for (int i = 0; i < 20; i++) {
+      limiter.tryAcquire("10.0.0.1");
+    }
+    assertThat(limiter.tryAcquire("10.0.0.1")).isPositive();
+    assertThat(limiter.tryAcquire("10.0.0.2")).as("the 21st question of the day").isZero();
+    assertThat(limiter.dayOver()).isTrue();
+  }
 }

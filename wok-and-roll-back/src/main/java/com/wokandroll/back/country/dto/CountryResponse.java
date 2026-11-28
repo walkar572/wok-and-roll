@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * One country: code, name, currency, VAT rate, time zone and the cities of its cafés
- * (api-contract.md 3.1). The city switcher of the interface lists the cities (v1.9).
+ * (api-contract.md 3.1). The city switcher of the interface lists the cities (v1.3).
  */
 public record CountryResponse(
     @Schema(example = "UZB") String code,

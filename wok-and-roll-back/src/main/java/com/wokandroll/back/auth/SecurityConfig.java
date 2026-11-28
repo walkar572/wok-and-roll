@@ -53,7 +53,8 @@ public class SecurityConfig {
     "/api/v1/cart/quote",
     "/api/v1/orders",
     "/api/v1/bookings",
-    "/api/v1/assistant/chat"
+    "/api/v1/assistant/chat",
+    "/api/v1/orders/*/payment"
   };
 
   static final String[] DOCS = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};

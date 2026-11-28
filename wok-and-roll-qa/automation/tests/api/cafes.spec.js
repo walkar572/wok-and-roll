@@ -25,14 +25,14 @@ const cityNames = {
 
 test.describe('cafés API', () => {
   for (const [country, [south, north, west, east]] of Object.entries(cities)) {
-    test(`${country}: both cafés have a place on the map in their city (v1.7)`, async ({ request }) => {
+    test(`${country}: both cafés have a place on the map in their city (v1.3)`, async ({ request }) => {
       const response = await request.get(apiBaseUrl + '/api/v1/cafes', { params: { country } });
       expect(response.status()).toBe(200);
       const { items } = await response.json();
 
       expect(items).toHaveLength(2);
       for (const cafe of items) {
-        // v1.9: the city the guest chooses, the one of the address.
+        // v1.3: the city the guest chooses, the one of the address.
         expect(cafe.city, cafe.name).toBe(cityNames[country]);
         expect(cafe.address, cafe.name).toMatch(new RegExp(', ' + cityNames[country] + '$'));
         expect(typeof cafe.latitude, cafe.name).toBe('number');

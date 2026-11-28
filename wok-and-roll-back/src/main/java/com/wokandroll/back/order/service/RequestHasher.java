@@ -12,10 +12,10 @@ import java.util.HexFormat;
 import org.springframework.stereotype.Component;
 
 /**
- * SHA-256 of an order or booking request, saved as {@code request_hash}. The same key with the same
- * hash is a replay; the same key with another hash is {@code IDEMPOTENCY_KEY_REUSED}
- * (api-contract.md §3.9). The request is written as JSON with sorted properties, so the hash does
- * not depend on the order of the fields in the client's text.
+ * SHA-256 of a request body, saved as {@code request_hash} of an order or a booking. The same key
+ * with the same hash is a replay; the same key with another hash is {@code IDEMPOTENCY_KEY_REUSED}
+ * (api-contract.md §3.9, §3.10). The request is written as JSON with sorted properties, so the hash
+ * does not depend on the order of the fields in the client's text.
  */
 @Component
 public class RequestHasher {

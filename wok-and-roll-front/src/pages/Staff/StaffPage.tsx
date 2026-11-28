@@ -210,6 +210,7 @@ export function StaffPage() {
                     <div className="order-card__side">
                       <StatusBadge status={order.status} />
                       <strong>{formatPrice(order.total, order.currency)}</strong>
+                      {order.paid && <span className="paid-mark">{t('payment.staffPaid')}</span>}
                       <div className="order-card__actions">
                         {NEXT_ACTIONS[order.status].map((action) => (
                           <Button
