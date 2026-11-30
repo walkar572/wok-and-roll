@@ -47,7 +47,8 @@ test.describe('menu API', () => {
       expect(categoriesResponse.status(), country.code + ' categories').toBe(200);
       expect(productsResponse.status(), country.code + ' products').toBe(200);
       const categories = await categoriesResponse.json();
-      const products = await productsResponse.json();
+      // Products made by admin-catalog.spec.js start with 'QA '; they are test data, not the seed.
+      const products = (await productsResponse.json()).filter(({ name }) => !name.startsWith('QA '));
       expect(categories.map(({ name }) => name)).toEqual([
         'Sushi & rolls',
         'Sets',

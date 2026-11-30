@@ -67,7 +67,10 @@ test('no free table: the message is next to the time, the form stays, and every 
     await book.click();
     await expect.poll(() => keys.length).toBe(attempt);
     // next to the time field, with or without the field in the answer
-    await expect(page.locator('#booking-time-error')).toContainText('There is no free table for this time and group.');
+    // story #61: the group and the time are in the text
+    await expect(page.locator('#booking-time-error')).toHaveText(
+      `No table for 3 guests at ${free}. Please choose another time.`,
+    );
     await expect(time).toHaveAttribute('aria-invalid', 'true');
   }
 

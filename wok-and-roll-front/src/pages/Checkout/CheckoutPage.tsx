@@ -483,7 +483,6 @@ export function CheckoutPage() {
         setSlotStart('');
         setIsSlotFull(true);
         setFieldErrors((current) => ({ ...current, slotStart: message }));
-        setOrderError(message);
         slotReloadPending.current = true;
         setSlotsRetryCount((count) => count + 1);
       } else if (
@@ -537,9 +536,12 @@ export function CheckoutPage() {
     );
   }
 
+  // After "slot full" the message stays only at the time-slot field, where the focus goes
+  // (checkout-handoff.md): the banner and the summary do not repeat it (#292).
   const fieldErrorMessages = FIELD_ORDER.flatMap((field) => {
     const message = fieldErrors[field];
-    return message ? [[field, message] as [string, string]] : [];
+    if (!message || (field === 'slotStart' && isSlotFull)) return [];
+    return [[field, message] as [string, string]];
   });
 
   return (

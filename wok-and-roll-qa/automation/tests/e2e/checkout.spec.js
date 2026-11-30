@@ -1,10 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { addFirecrackerUdon } = require('./helpers/cart');
 
-
 const isQuoteResponse = (response) => response.url().includes('/api/v1/cart/quote')
   && response.request().method() === 'POST';
-
 
 function dateOffset(days, timeZone = 'Asia/Tashkent') {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -19,7 +17,6 @@ function dateOffset(days, timeZone = 'Asia/Tashkent') {
     .slice(0, 10);
 }
 
-
 async function addDishAndOpenCart(page) {
   await page.goto('/menu');
   await addFirecrackerUdon(page);
@@ -27,13 +24,11 @@ async function addDishAndOpenCart(page) {
   await expect(page.getByRole('heading', { name: 'Your cart', exact: true })).toBeVisible();
 }
 
-
 async function openCheckout(page) {
   const quotePromise = page.waitForResponse(isQuoteResponse);
   await page.getByRole('link', { name: 'Checkout', exact: true }).click();
   return (await quotePromise).json();
 }
-
 
 async function chooseDayFiveAndSlot(page) {
   const date = dateOffset(5);
@@ -51,11 +46,15 @@ async function chooseDayFiveAndSlot(page) {
 
   const slotSelect = page.getByLabel('Time slot');
   await expect(slotSelect).toBeEnabled();
-  const start = await slotSelect.locator('option:not([disabled])').nth(1).getAttribute('value');
+  // A free slot at random: Chromium and Firefox run these tests at the same time, and the first
+  // free slot would often be taken by the other browser between the choice and Place order.
+  const free = slotSelect.locator('option:not([disabled]):not([value=""])');
+  const count = await free.count();
+  expect(count).toBeGreaterThan(0);
+  const start = await free.nth(Math.floor(Math.random() * count)).getAttribute('value');
   expect(start).toBeTruthy();
   await slotSelect.selectOption(start);
 }
-
 
 async function chooseDeliveryZoneAndGetQuote(page) {
   const zoneSelect = page.getByLabel('Delivery zone');
@@ -67,11 +66,9 @@ async function chooseDeliveryZoneAndGetQuote(page) {
   return (await quotePromise).json();
 }
 
-
 function amountFrom(text) {
   return Number(text.replace(/[^0-9,.-]/g, '').replace(/,/g, ''));
 }
-
 
 async function displayedTotal(page) {
   const summary = page.getByRole('region', { name: 'Price summary' });
@@ -80,13 +77,11 @@ async function displayedTotal(page) {
   return amountFrom(total);
 }
 
-
 async function fillContact(page, address) {
   if (address) await page.getByLabel('Delivery address').fill(address);
   await page.getByLabel('Name').fill('QA Checkout Guest');
   await page.getByLabel('Phone').fill('+998901234567');
 }
-
 
 async function expectSuccessTotal(page, quote) {
   await expect.poll(() => displayedTotal(page)).toBe(quote.total);
@@ -97,7 +92,6 @@ async function expectSuccessTotal(page, quote) {
   expect(await displayedTotal(page)).toBe(quote.total);
 }
 
-
 test.describe('checkout E2E', () => {
   test('places a pickup order and matches its UI total to the quote API', async ({ page }) => {
     await addDishAndOpenCart(page);
@@ -107,7 +101,6 @@ test.describe('checkout E2E', () => {
     await fillContact(page);
     await expectSuccessTotal(page, quote);
   });
-
 
   test('places a delivery order and matches its UI total to the quote API', async ({ page }) => {
     await addDishAndOpenCart(page);
@@ -120,7 +113,6 @@ test.describe('checkout E2E', () => {
     await expectSuccessTotal(page, quote);
   });
 
-
   test('shows an empty-name error beside the field and focuses the first invalid field', async ({ page }) => {
     await addDishAndOpenCart(page);
     await openCheckout(page);
@@ -129,5 +121,39 @@ test.describe('checkout E2E', () => {
     await page.getByRole('button', { name: 'Place order', exact: true }).click();
     await expect(page.getByLabel('Contact details').getByText('Enter a name from 2 to 100 characters.', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Name')).toBeFocused();
+  });
+
+  test('a server error keeps the form and the cart; the cart is emptied only after success (#56)', async ({ page }) => {
+    await addDishAndOpenCart(page);
+    const quote = await openCheckout(page);
+    await chooseDayFiveAndSlot(page);
+    await fillContact(page);
+
+    // The first POST /orders fails before it reaches the server, so nothing is saved there.
+    let failed = false;
+    await page.route('**/api/v1/orders', async (route) => {
+      if (failed || route.request().method() !== 'POST') return route.continue();
+      failed = true;
+      return route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'SERVICE_UNAVAILABLE',
+          message: 'The service is busy. Please try again.',
+          requestId: 'qa-checkout-56',
+          fields: {},
+        }),
+      });
+    });
+    await page.getByRole('button', { name: 'Place order', exact: true }).click();
+    await expect(page.getByText('Order not placed', { exact: true })).toBeVisible();
+    expect(failed).toBe(true);
+    await expect(page.getByLabel('Name')).toHaveValue('QA Checkout Guest');
+    await expect(page.getByLabel('Phone')).toHaveValue('+998901234567');
+    await expect(page.getByRole('link', { name: 'Cart, 1 item', exact: true })).toBeVisible();
+
+    // The API answers again: the same form places the order, and only now the cart is empty.
+    await expectSuccessTotal(page, quote);
+    await expect(page.getByRole('link', { name: 'Cart, 1 item', exact: true })).toHaveCount(0);
   });
 });

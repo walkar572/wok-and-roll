@@ -7,7 +7,7 @@ import { ChooseCity } from '../../components/layout/ChooseCity';
 import { useCountry } from '../../context/CountryContext';
 import { cafeAddress, cafeName, clock, phoneHint, t as translate, useI18n } from '../../i18n';
 import { DAY_PICKER_LOCALE } from '../../i18n/dayPicker';
-import { apiCodeMessage, apiFieldMessage } from '../../services/apiMessages';
+import { apiFieldMessage } from '../../services/apiMessages';
 import { ApiRequestError, guestErrorMessage, loadCafes, type Cafe } from '../../services/api';
 import { BOOKING_RULES, bookTable, type BookingResponse } from '../../services/bookingApi';
 import { createIdempotencyKey } from '../../services/parse';
@@ -50,7 +50,9 @@ export function bookingTimes(
   for (let start = open; start <= last; start += BOOKING_RULES.stepMinutes) {
     options.push({
       value: minutesToTime(start),
-      disabled: date === today && start < nowMinutes + BOOKING_RULES.minLeadMinutes,
+      // `nowMinutes` drops the seconds, but the API counts them: a start exactly 60 minutes away
+      // is already too soon a few seconds later, so it is not offered.
+      disabled: date === today && start <= nowMinutes + BOOKING_RULES.minLeadMinutes,
     });
   }
   return options;
@@ -235,12 +237,8 @@ export function BookingPage() {
         idempotencyKey.current = undefined;
         // No free table is about the time: the message sits next to the time field (TC-191-34),
         // with or without the field in the answer.
-        setErrors({
-          time:
-            requestError.fields.time !== undefined
-              ? apiFieldMessage('time', requestError.fields.time, requestError.code)
-              : (apiCodeMessage(requestError.code) ?? requestError.message),
-        });
+        // The text of story #61, with the group and the time the guest chose, in every language.
+        setErrors({ time: t('booking.noTable', { guests: Number(guests), time: clock(time) }) });
         setFocusError(true);
         setFormError(undefined);
       } else if (

@@ -93,9 +93,10 @@ function parseSummary(value: unknown): OrderSummary {
   };
 }
 
+/** My orders, newest first: 20 per page, the next page with Show more (story #63). */
 export async function loadMyOrders(pageToken?: string | null): Promise<Page<OrderSummary>> {
   return page(
-    await requestJson(`/api/v1/me/orders${pageQuery(10, pageToken)}`),
+    await requestJson(`/api/v1/me/orders${pageQuery(20, pageToken)}`),
     'My orders API',
     parseSummary,
   );

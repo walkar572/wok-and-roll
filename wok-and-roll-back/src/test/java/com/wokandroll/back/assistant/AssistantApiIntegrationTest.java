@@ -27,6 +27,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +69,9 @@ class AssistantApiIntegrationTest {
 
   @MockitoBean private ChatModel model;
 
+  /** Opens when MockMvc has given the request back (see {@link #stream}). */
+  private final CountDownLatch requestDone = new CountDownLatch(1);
+
   /** One server-sent event. */
   private record Event(String name, JsonNode data) {}
 
@@ -81,12 +86,24 @@ class AssistantApiIntegrationTest {
     when(model.stream(anyString(), anyString(), anyList(), any()))
         .thenAnswer(
             call -> {
+              waitForTheRequest();
               Consumer<String> onText = call.getArgument(3);
               for (String piece : pieces) {
                 onText.accept(piece);
               }
               return outcome;
             });
+  }
+
+  /**
+   * The fake model starts only after the request thread has left MockMvc. Before that, Spring
+   * Security still writes headers to the same MockHttpServletResponse, which is not thread-safe: an
+   * event sent at the same time ended in a ConcurrentModificationException on dev once.
+   */
+  private void waitForTheRequest() throws InterruptedException {
+    if (!requestDone.await(10, TimeUnit.SECONDS)) {
+      throw new IllegalStateException("The request did not come back from MockMvc");
+    }
   }
 
   private static String newIp() {
@@ -139,6 +156,7 @@ class AssistantApiIntegrationTest {
   /** Asks, waits for the end of the stream and returns its events. */
   private List<Event> stream(String body) throws Exception {
     MvcResult started = ask(body, newIp()).andExpect(request().asyncStarted()).andReturn();
+    requestDone.countDown();
     started.getAsyncResult(10_000);
     mvc.perform(asyncDispatch(started)).andExpect(status().isOk());
     String text = started.getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -296,6 +314,7 @@ class AssistantApiIntegrationTest {
     when(model.stream(anyString(), anyString(), anyList(), any()))
         .thenAnswer(
             call -> {
+              waitForTheRequest();
               Consumer<String> onText = call.getArgument(3);
               onText.accept("Let me think");
               throw new Failure(Failure.BUSY, "Anthropic API answered 529", null);

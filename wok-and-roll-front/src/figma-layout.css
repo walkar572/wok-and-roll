@@ -1204,6 +1204,17 @@ a.cafe-card__book {
   font-size: var(--font-size-meta-small);
 }
 
+/* An unavailable dish looks unavailable (design review #196): a muted photo and a quiet, dashed
+   Details button. The texts keep their colours, so the contrast stays AA. */
+.menu-card--unavailable .menu-card__image {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.menu-card--unavailable .menu-card__action {
+  border-style: dashed;
+}
+
 .menu-card__text {
   display: grid;
   gap: 6px;
@@ -1278,11 +1289,13 @@ a.cafe-card__book {
   color: var(--color-text-secondary);
 }
 
+/* The whole dish is shown, not a crop (design review #196, Product / 1200). */
 .product-modal__image {
   width: 100%;
   max-height: 240px;
   margin-bottom: 16px;
-  object-fit: cover;
+  object-fit: contain;
+  background: var(--color-bg-subtle);
 }
 
 .product-modal__price {
@@ -1904,6 +1917,33 @@ a.cafe-card__book {
 
   .menu-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 768 to 1199 px (#297): the three main links stay on one line ("Book a table" broke into three)
+   and the header fits even when the browser keeps 15 px for its scrollbar (753 px of page). */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .site-header__inner {
+    width: calc(100% - 32px);
+    gap: 8px;
+  }
+
+  .main-nav__link {
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+
+  .header-tools {
+    gap: 4px;
+  }
+
+  .header-cart {
+    padding: 0 8px;
+  }
+
+  .country-trigger {
+    min-width: 0;
+    padding-left: 8px;
   }
 }
 

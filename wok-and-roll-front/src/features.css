@@ -1007,6 +1007,30 @@ summary:focus-visible,
   }
 }
 
+/* From 768 to 1199 px the header has no room for the name (design review #196: the page scrolled
+   sideways at 768 px). The button shows the initial only; the name stays for screen readers and
+   is in the open panel. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .account-menu__toggle {
+    gap: 0;
+    padding: 0 4px;
+  }
+
+  .account-menu__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .account-menu__toggle > svg {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bar-chart__fill {
     transition: none;
@@ -1242,4 +1266,59 @@ summary:focus-visible,
   color: var(--color-feedback-success);
   font-size: 12px;
   font-weight: 600;
+}
+
+/* ---- menu admin: new dish, new category, dish details (#185) ------------------------------ */
+
+.admin-create {
+  display: grid;
+  gap: var(--spacing-12);
+  margin: 0 0 var(--spacing-xl);
+}
+
+.admin-create__panel {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-bg-surface);
+}
+
+.admin-create__panel > summary {
+  min-height: var(--size-control);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) 0 var(--spacing-md);
+}
+
+.admin-form--modal {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-form__check {
+  align-self: center;
+  min-height: var(--size-control);
+}
+
+.admin-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  grid-column: 1 / -1;
+}
+
+.admin-table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
 }

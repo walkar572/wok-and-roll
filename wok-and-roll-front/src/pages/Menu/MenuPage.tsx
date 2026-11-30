@@ -142,7 +142,10 @@ export function MenuPage() {
             const saving = setSaving(product);
             const action = product.hasModifiers ? t('menu.customize') : t('menu.details');
             return (
-              <article className="menu-card" key={product.id}>
+              <article
+                className={`menu-card${product.inStock ? '' : ' menu-card--unavailable'}`}
+                key={product.id}
+              >
                 <DishImage
                   src={product.imageUrl}
                   alt={name}

@@ -118,6 +118,85 @@ export async function savePrice(
     version: num(body, 'version', source),
   };
 }
+export interface AdminCategory {
+  id: number;
+  name: string;
+  sortOrder: number;
+  visible: boolean;
+  version: number;
+}
+
+/** What a new dish or a change of its details sends (POST and PATCH /admin/products). */
+export interface DishDetails {
+  categoryId: number;
+  name: string;
+  description: string;
+  imageUrl: string;
+}
+
+function parseCategory(value: unknown): AdminCategory {
+  const source = 'Admin categories API';
+  const item = record(value, source, 'item');
+  return {
+    id: num(item, 'id', source),
+    name: str(item, 'name', source),
+    sortOrder: num(item, 'sortOrder', source),
+    visible: bool(item, 'visible', source),
+    version: num(item, 'version', source),
+  };
+}
+
+/** All categories, hidden ones too, in the order of the menu. */
+export async function loadAdminCategories(): Promise<AdminCategory[]> {
+  return list(await requestJson('/api/v1/admin/categories'), 'Admin categories API').map(
+    parseCategory,
+  );
+}
+
+export async function createCategory(category: {
+  name: string;
+  sortOrder?: number;
+  visible: boolean;
+}): Promise<AdminCategory> {
+  return parseCategory(
+    await requestJson('/api/v1/admin/categories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(category),
+    }),
+  );
+}
+
+/** A new dish; it has no price yet, so it is not sold until a price is set in the table. */
+export async function createProduct(
+  country: string,
+  details: DishDetails & { visible: boolean },
+): Promise<AdminProduct> {
+  return parseProduct(
+    await requestJson(`/api/v1/admin/products?country=${encodeURIComponent(country)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(details),
+    }),
+  );
+}
+
+/** Name, description, category and photo of a dish; a stale version gives 409 VERSION_CONFLICT. */
+export async function updateProductDetails(
+  product: AdminProduct,
+  details: DishDetails,
+): Promise<AdminProduct> {
+  return parseProduct(
+    await requestJson(
+      `/api/v1/admin/products/${product.id}?country=${encodeURIComponent(product.country)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...details, version: product.version }),
+      },
+    ),
+  );
+}
 
 // ---- staff -----------------------------------------------------------------------------------
 
