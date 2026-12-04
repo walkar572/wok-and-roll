@@ -85,13 +85,18 @@ The guest chooses where and when to get the order. The API rules are automated b
 
 ## Run log
 
-Run each part on the day its task is merged. One line per test case: result (Pass, Fail, Blocked), date, browser, width, bug number or request id of the failure.
+One line per part. The part is run on the day its task is merged.
+
+**Run 1:** 25 Nov 2026, `dev` at d8bea52. Browser: built-in Chromium browser, width about 470 px (Chrome only), UZB on the page. API checks with `fetch` on `localhost:8080` for all 5 countries.
 
 | Part | Task merged on | Run on | Passed | Failed | Bugs |
 |---|---|---|---|---|---|
-| Pickup | | | | | |
-| Delivery | | | | | |
-| Slots | | | | | |
+| Pickup | 22 Nov (#208), cafés API 23 Nov (#223) | 25 Nov | TC-167-01, 03, 04, 05, 06, 09 | none | none |
+| Delivery | 22 Nov (#208) | 25 Nov | TC-167-10, 11, 15, 16, 20, 22 | none | none |
+| Slots | 22 Nov (#208), slots API 23 Nov (#224) | 25 Nov | TC-167-23, 24, 26, 27, 28, 29, 31, 34 | none | none |
+
+Partly run: TC-167-02 (5 countries by API only), TC-167-17 (address 4 and 5 characters by API; 200 and 201 not run), TC-167-32 (remaining places by API, not on the page), TC-167-36 and TC-167-37 (the second guest was simulated with API orders, not with two browsers).
+All other cases of this file are **Not run** yet.
 
 ## Notes
 

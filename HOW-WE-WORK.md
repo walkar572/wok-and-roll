@@ -62,7 +62,7 @@
 | Testing | QA is checking it | Asif / Khumoyunmirzo |
 | Done | QA approved. The issue closes automatically | QA |
 
-**QA found a problem?** QA opens a **Bug** (see 6) and moves the task back to **In progress**.
+**QA found a problem?** The ticket goes back to **In progress** and QA opens a **Bug**. Exact steps in section 6.
 
 ---
 
@@ -81,14 +81,34 @@
 
 ---
 
-## 6. Bugs (mostly QA)
+## 6. Bugs: what to do when QA finds one
 
-- **Open it:** use the **Bug report** form, choose the severity, link the story (`#25`), add steps, expected vs actual, and a screenshot.
-- **Severity:**
-  - **critical** = a main flow is broken or money totals are wrong.
-  - **major** = works wrong, no easy workaround.
-  - **minor** = cosmetic.
-- **Critical and major bugs block Done.** Fix them before new work.
+**Rule:** the ticket goes back to **In progress**. We don't have a "Redevelopment" column; In progress does that job.
+
+**QA (Asif, Khumoyunmirzo):**
+
+1. **Open a Bug** with the **Bug report** form: severity, steps, expected vs actual, screenshot.
+2. **Make it a sub-issue of the ticket** (in the ticket: *Sub-issues → Add existing*) and **assign the developer** who built it.
+3. **Set where it goes:**
+   - **Critical or major:** current **Sprint**, status **Ready**.
+   - **Minor:** **Backlog**. It does not block the ticket.
+4. **Move the ticket from Testing back to In progress.** (Minor bug only? The ticket can go to Done.)
+
+**Developer:**
+
+5. **Fix the bug:** In progress → **In review** (PR with `Refs #<bug number>`) → **Ready for Test**.
+6. **Move the ticket to Ready for Test too.**
+
+**QA:**
+
+7. **Retest both:** Testing → **Done**. The bug and the ticket close by themselves.
+
+**Severity:**
+- **critical** = a main flow is broken or money totals are wrong.
+- **major** = works wrong, no easy workaround.
+- **minor** = cosmetic.
+
+**Critical and major bugs block Done.** Fix them before starting new work.
 
 ---
 

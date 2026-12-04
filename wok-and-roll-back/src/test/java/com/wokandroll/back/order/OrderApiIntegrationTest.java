@@ -85,7 +85,14 @@ class OrderApiIntegrationTest {
                 .query(String.class)
                 .single())
         .isEqualTo("aziz@mail.uz");
-    assertThat(jdbc.sql("SELECT count(*) FROM order_item").query(Long.class).single()).isEqualTo(1);
+    // the sales history seed (#171) is in the table too, so count the lines of the newest order
+    assertThat(
+            jdbc.sql(
+                    "SELECT count(*) FROM order_item"
+                        + " WHERE order_id = (SELECT max(id) FROM customer_order)")
+                .query(Long.class)
+                .single())
+        .isEqualTo(1);
   }
 
   @Test
@@ -218,7 +225,8 @@ class OrderApiIntegrationTest {
     place(pickup(tomorrow(), "15:00", "138.32")).andExpect(status().isCreated());
     place(pickup(tomorrow(), "15:00", "138.32"))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("SLOT_FULL"));
+        .andExpect(jsonPath("$.code").value("SLOT_FULL"))
+        .andExpect(jsonPath("$.fields.slotStart").exists());
 
     assertThat(reserved(cafeId(), tomorrow(), "15:00")).isEqualTo(1);
   }

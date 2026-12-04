@@ -12,6 +12,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    placeholders:
+      # Realistic price levels (V2026_11_27_1000__realistic_prices.sql). The backend tests and
+      # the QA CI run with false, so their expected numbers stay on the demo scale.
+      realprices: ${REAL_PRICES:true}
 
 server:
   port: ${SERVER_PORT:8080}

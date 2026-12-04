@@ -57,7 +57,8 @@ public class OrderRepository {
              cf.name AS cafe_name, cf.address AS cafe_address, z.id AS zone_id,
              z.name AS zone_name, o.delivery_address, o.contact_name, o.contact_phone,
              o.subtotal, o.vat_rate, o.vat_amount, o.amount_incl_vat, o.discount_rate,
-             o.discount_amount, o.delivery_fee, o.total
+             o.discount_amount, o.delivery_fee, o.total, o.payment_status, o.paid_at,
+             o.card_brand, o.card_last4
       FROM customer_order o
       JOIN country c ON c.id = o.country_id
       JOIN cafe cf ON cf.id = o.cafe_id
@@ -251,7 +252,8 @@ public class OrderRepository {
           base.discountRate(),
           base.discount(),
           base.deliveryFee(),
-          base.total());
+          base.total(),
+          base.payment());
     }
   }
 
@@ -285,7 +287,17 @@ public class OrderRepository {
             rs.getBigDecimal("discount_rate"),
             rs.getBigDecimal("discount_amount"),
             rs.getBigDecimal("delivery_fee"),
-            rs.getBigDecimal("total"));
+            rs.getBigDecimal("total"),
+            payment(rs));
     return new OrderHeader(rs.getLong("id"), base);
+  }
+
+  private static OrderResponse.PaymentSummary payment(ResultSet rs) throws SQLException {
+    OffsetDateTime paidAt = rs.getObject("paid_at", OffsetDateTime.class);
+    return new OrderResponse.PaymentSummary(
+        rs.getString("payment_status"),
+        paidAt == null ? null : paidAt.toInstant(),
+        rs.getString("card_brand"),
+        rs.getString("card_last4"));
   }
 }

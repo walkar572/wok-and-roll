@@ -69,7 +69,10 @@ class SalesPdfRendererTest {
     assertThat(new String(pdf, 0, 5, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF-");
     String text = text(pdf);
     assertThat(text).contains("Sales report");
-    assertThat(text).contains("2026-11-01 to 2026-11-30");
+    assertThat(text).contains("Sales by region: 2026-11-01 to 2026-11-30");
+    assertThat(text).contains("Sales by month: UZB 2026");
+    assertThat(text).doesNotContain("2026-11-30    Sales by month");
+    assertThat(text).contains("Orders per country", "Total per month, UZS");
     assertThat(text).contains("Generated 2026-11-20 09:15 UTC");
     assertThat(text).contains("Page 1 of");
 

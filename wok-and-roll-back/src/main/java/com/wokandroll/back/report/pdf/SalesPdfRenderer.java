@@ -5,6 +5,7 @@ import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
+import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
@@ -21,7 +22,9 @@ import com.wokandroll.back.report.dto.SalesByMonthResponse;
 import com.wokandroll.back.report.dto.SalesByRegionResponse;
 import com.wokandroll.back.report.dto.SalesTotals;
 import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.ZoneOffset;
@@ -33,12 +36,17 @@ import org.springframework.stereotype.Component;
 /**
  * Draws the sales report PDF (api-contract.md section 3.18, #155 part 1): A4 portrait, a header
  * with the filters and the UTC time, the region table and the month table, "Page x of y" in the
- * footer. It only prints what ReportService gives, so PDF = web = CSV. The charts come in part 2.
+ * footer. Part 2 (#173) adds the two bar charts from {@link SalesCharts}. It only prints what
+ * ReportService gives, so PDF = web = CSV.
  */
 @Component
 public class SalesPdfRenderer {
 
   static final String TITLE = "Wok & Roll \u00b7 Sales report";
+  static final String REGION_FILTER = "Sales by region: ";
+  static final String MONTH_FILTER = "Sales by month: ";
+  static final String REGION_CHART = "Orders per country";
+  static final String MONTH_CHART = "Total per month, ";
 
   private static final DateTimeFormatter GENERATED =
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC);
@@ -60,13 +68,15 @@ public class SalesPdfRenderer {
     try {
       PdfWriter writer = PdfWriter.getInstance(document, out);
       writer.setPageEvent(new PageNumbers());
+      // Keep every image where it is added, so a table is never printed before its chart.
+      writer.setStrictImageSequence(true);
       document.addTitle(TITLE);
       document.open();
       header(document, regions, months);
       regionSection(document, regions);
       monthSection(document, months);
       document.close();
-    } catch (DocumentException e) {
+    } catch (DocumentException | IOException e) {
       throw new IllegalStateException("Could not build the sales PDF", e);
     }
     return out.toByteArray();
@@ -74,21 +84,13 @@ public class SalesPdfRenderer {
 
   private static void header(Document d, SalesByRegionResponse r, SalesByMonthResponse m) {
     d.add(new Paragraph(TITLE, TITLE_FONT));
-    d.add(
-        new Paragraph(
-            "Sales by region: "
-                + r.from()
-                + " to "
-                + r.to()
-                + "    Sales by month: "
-                + m.country()
-                + " "
-                + m.year(),
-            TEXT));
+    d.add(new Paragraph(REGION_FILTER + r.from() + " to " + r.to(), TEXT));
+    d.add(new Paragraph(MONTH_FILTER + m.country() + " " + m.year(), TEXT));
     d.add(new Paragraph("Generated " + GENERATED.format(r.generatedAt()) + " UTC", TEXT));
   }
 
-  private static void regionSection(Document d, SalesByRegionResponse r) {
+  private static void regionSection(Document d, SalesByRegionResponse r)
+      throws IOException, DocumentException {
     d.add(section("1. Sales by region, " + r.from() + " to " + r.to()));
     d.add(
         new Paragraph(
@@ -96,6 +98,7 @@ public class SalesPdfRenderer {
                 + " orders: "
                 + r.totalOrders(),
             TEXT));
+    d.add(chartBlock(REGION_CHART, SalesCharts.regionChart(r)));
     PdfPTable table = table("Country");
     for (RegionSales s : r.regions()) {
       table.addCell(cell(s.countryName() + " (" + s.currency() + ")", Element.ALIGN_LEFT));
@@ -112,7 +115,8 @@ public class SalesPdfRenderer {
     d.add(table);
   }
 
-  private static void monthSection(Document d, SalesByMonthResponse m) {
+  private static void monthSection(Document d, SalesByMonthResponse m)
+      throws IOException, DocumentException {
     d.add(
         section(
             "2. Sales by month, " + m.countryName() + " " + m.year() + " (" + m.currency() + ")"));
@@ -129,7 +133,7 @@ public class SalesPdfRenderer {
         t.total(),
         t.averageCheck());
     d.add(kpis);
-    d.add(new Paragraph(" ", TEXT));
+    d.add(chartBlock(MONTH_CHART + m.currency(), SalesCharts.monthChart(m)));
     PdfPTable table = table("Month");
     for (MonthSales s : m.months()) {
       table.addCell(cell(monthName(s.month()), Element.ALIGN_LEFT));
@@ -144,6 +148,28 @@ public class SalesPdfRenderer {
           s.averageCheck());
     }
     d.add(table);
+  }
+
+  /**
+   * A text title and its chart in one borderless table that is never split, so the title and the
+   * chart stay on the same page. The chart is drawn at 2x size and scaled to the text width, so its
+   * text stays sharp. The title is normal text, so the reader and the tests can find it.
+   */
+  private static PdfPTable chartBlock(String title, BufferedImage drawn)
+      throws IOException, DocumentException {
+    PdfPTable box = new PdfPTable(1);
+    box.setWidthPercentage(100);
+    box.setKeepTogether(true);
+    box.setSpacingBefore(6);
+    box.setSpacingAfter(8);
+    PdfPCell head = new PdfPCell(new Phrase(title, HEAD));
+    head.setBorder(PdfPCell.NO_BORDER);
+    head.setPaddingBottom(4);
+    box.addCell(head);
+    PdfPCell chart = new PdfPCell(Image.getInstance(drawn, null), true);
+    chart.setBorder(PdfPCell.NO_BORDER);
+    box.addCell(chart);
+    return box;
   }
 
   private static Paragraph section(String text) {
