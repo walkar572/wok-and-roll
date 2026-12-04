@@ -37,11 +37,25 @@ public record OrderResponse(
     @Schema(description = "Discount rate in percent", example = "3.00") BigDecimal discountRate,
     @Schema(example = "5.87") BigDecimal discount,
     @Schema(description = "0.00 for PICKUP", example = "20.00") BigDecimal deliveryFee,
-    @Schema(example = "209.63") BigDecimal total) {
+    @Schema(example = "209.63") BigDecimal total,
+    @Schema(description = "The online payment (section 3.22)") PaymentSummary payment) {
 
   /** The café that prepares the order. */
   public record CafeSummary(Long id, String name, String address) {}
 
   /** The delivery zone of a DELIVERY order. */
   public record ZoneSummary(Long id, String name) {}
+
+  /**
+   * UNPAID (paid at the café or to the courier) or PAID online with a card: then the time, the
+   * brand and the last 4 digits; the card number is never stored.
+   */
+  public record PaymentSummary(
+      @Schema(
+              example = "PAID",
+              allowableValues = {"UNPAID", "PAID"})
+          String status,
+      @Schema(description = "null when UNPAID") Instant paidAt,
+      @Schema(description = "null when UNPAID", example = "VISA") String cardBrand,
+      @Schema(description = "null when UNPAID", example = "4242") String cardLast4) {}
 }

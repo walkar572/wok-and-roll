@@ -175,6 +175,99 @@ class CartQuoteApiIntegrationTest {
         .andExpect(jsonPath("$.fields['items[0].productId']").exists());
   }
 
+  @Test
+  void deliveryInTheUnitedKingdomInPounds() throws Exception {
+    // demo scale (UZS x1.05): 2 x Salmon avocado roll 65.00 = 130.00; udon 50.50 + Large 12.50 +
+    // Extra chicken 9.50 = 72.50; subtotal 202.50, VAT 20 % = 40.50 -> 243.00; from 100.00 the
+    // discount is 3 % = 7.29; London: Westminster 20.00 is added last: 255.71
+    long westminster =
+        jdbc.sql("SELECT id FROM delivery_zone WHERE name = 'London: Westminster'")
+            .query(Long.class)
+            .single();
+    quote(
+            """
+            {"country": "GBR", "scenario": "DELIVERY", "deliveryZoneId": %d, "items": [
+              {"productId": %d, "quantity": 2},
+              {"productId": %d, "quantity": 1, "modifierIds": [%d, %d]}
+            ]}
+            """
+                .formatted(
+                    westminster,
+                    productId("Salmon avocado roll"),
+                    productId("Firecracker udon"),
+                    modifierId("Firecracker udon", "Large"),
+                    modifierId("Firecracker udon", "Extra chicken")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.country").value("GBR"))
+        .andExpect(jsonPath("$.currency").value("GBP"))
+        .andExpect(jsonPath("$.lines[1].unitPrice").value(72.50))
+        .andExpect(jsonPath("$.subtotal").value(202.50))
+        .andExpect(jsonPath("$.vatRate").value(20.00))
+        .andExpect(jsonPath("$.vat").value(40.50))
+        .andExpect(jsonPath("$.amountInclVat").value(243.00))
+        .andExpect(jsonPath("$.discountRate").value(3.00))
+        .andExpect(jsonPath("$.discount").value(7.29))
+        .andExpect(jsonPath("$.deliveryFee").value(20.00))
+        .andExpect(jsonPath("$.total").value(255.71));
+  }
+
+  @Test
+  void deliveryInBostonInDollars() throws Exception {
+    // demo scale (UZS x1.10): 2 x Salmon avocado roll 68.00 = 136.00; udon 53.00 + Large 13.00 +
+    // Extra chicken 10.00 = 76.00; subtotal 212.00, tax 7 % = 14.84 -> 226.84; from 100.00 the
+    // discount is 3 % = 6.8052 -> 6.81; Boston: Downtown 20.00 is added last: 240.03
+    long downtown =
+        jdbc.sql("SELECT id FROM delivery_zone WHERE name = 'Boston: Downtown'")
+            .query(Long.class)
+            .single();
+    quote(
+            """
+            {"country": "USA", "scenario": "DELIVERY", "deliveryZoneId": %d, "items": [
+              {"productId": %d, "quantity": 2},
+              {"productId": %d, "quantity": 1, "modifierIds": [%d, %d]}
+            ]}
+            """
+                .formatted(
+                    downtown,
+                    productId("Salmon avocado roll"),
+                    productId("Firecracker udon"),
+                    modifierId("Firecracker udon", "Large"),
+                    modifierId("Firecracker udon", "Extra chicken")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.country").value("USA"))
+        .andExpect(jsonPath("$.currency").value("USD"))
+        .andExpect(jsonPath("$.lines[1].unitPrice").value(76.00))
+        .andExpect(jsonPath("$.subtotal").value(212.00))
+        .andExpect(jsonPath("$.vatRate").value(7.00))
+        .andExpect(jsonPath("$.vat").value(14.84))
+        .andExpect(jsonPath("$.amountInclVat").value(226.84))
+        .andExpect(jsonPath("$.discountRate").value(3.00))
+        .andExpect(jsonPath("$.discount").value(6.81))
+        .andExpect(jsonPath("$.deliveryFee").value(20.00))
+        .andExpect(jsonPath("$.total").value(240.03));
+  }
+
+  @Test
+  void aSetIsPricedLikeAnyDish() throws Exception {
+    // Party set 454.50 (its dishes one by one: 562.50); tax 7 % = 31.815 -> 31.82 -> 486.32;
+    // from 100.00 the discount is 3 % = 14.5896 -> 14.59; pickup: 471.73
+    quote(
+            """
+            {"country": "USA", "scenario": "PICKUP", "items": [
+              {"productId": %d, "quantity": 1}
+            ]}
+            """
+                .formatted(productId("Party set")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.lines[0].name").value("Party set"))
+        .andExpect(jsonPath("$.lines[0].unitPrice").value(454.50))
+        .andExpect(jsonPath("$.subtotal").value(454.50))
+        .andExpect(jsonPath("$.vat").value(31.82))
+        .andExpect(jsonPath("$.discountRate").value(3.00))
+        .andExpect(jsonPath("$.discount").value(14.59))
+        .andExpect(jsonPath("$.total").value(471.73));
+  }
+
   private ResultActions quote(String json) throws Exception {
     return mvc.perform(
         post("/api/v1/cart/quote").contentType(MediaType.APPLICATION_JSON).content(json));

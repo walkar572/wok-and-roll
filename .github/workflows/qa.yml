@@ -1,13 +1,16 @@
 name: QA automation
 
 on:
+  # main: the release PR (dev -> main) runs the full suite too (#71)
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
     paths:
       - 'wok-and-roll-front/**'
       - 'wok-and-roll-back/**'
       - 'wok-and-roll-qa/**'
       - '.github/workflows/qa.yml'
+  # run by hand on any branch, e.g. main after the release merge
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,6 +38,9 @@ jobs:
       DB_USERNAME: wokroll
       DB_PASSWORD: wokroll
       API_BASE_URL: http://127.0.0.1:8080
+      # The Playwright tests check numbers on the demo scale: no realistic price levels here
+      # (V2026_11_27_1000__realistic_prices.sql).
+      REAL_PRICES: 'false'
     steps:
       - uses: actions/checkout@v4
 
@@ -59,8 +65,8 @@ jobs:
       - name: Install Playwright dependencies
         run: npm ci --prefix wok-and-roll-qa/automation
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and Firefox
+        run: npx playwright install --with-deps chromium firefox
         working-directory: wok-and-roll-qa/automation
 
       - name: Set a JWT secret for this run
@@ -88,7 +94,7 @@ jobs:
           exit 1
 
       - name: Run Playwright tests
-        run: npx playwright test --project=chromium
+        run: npx playwright test --project=chromium --project=firefox
         working-directory: wok-and-roll-qa/automation
 
       - name: Upload Playwright report on failure

@@ -11,5 +11,12 @@ module.exports = defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // A second browser for the guest flows (QA tasks #165, #191): checkout, booking and the page
+    // width. The API tests and the tests that fill slots run once, in Chromium.
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: /e2e[\\/](checkout|booking|booking-form|responsive)\.spec\.js$/,
+    },
   ],
 });

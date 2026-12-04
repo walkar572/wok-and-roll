@@ -7,7 +7,8 @@ import org.springframework.stereotype.Component;
  * Order numbers: {@code WR-} and 8 characters of Crockford Base32 from {@link SecureRandom}
  * (api-contract.md §3.9). It is not a sequence, so it cannot be guessed and does not show how many
  * orders there are. The number is unique by the index of {@code customer_order.order_number}; on a
- * conflict the order service asks for a new number.
+ * conflict the order service asks for a new number. Bookings use the same rule with {@code BK-}
+ * (§3.10).
  */
 @Component
 public class OrderNumberGenerator {
@@ -29,7 +30,12 @@ public class OrderNumberGenerator {
   }
 
   public String next() {
-    StringBuilder number = new StringBuilder(PREFIX);
+    return next(PREFIX);
+  }
+
+  /** A number with another prefix, for example {@code BK-} for a booking. */
+  public String next(String prefix) {
+    StringBuilder number = new StringBuilder(prefix);
     for (int i = 0; i < LENGTH; i++) {
       number.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
     }

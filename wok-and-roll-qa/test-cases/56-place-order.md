@@ -76,14 +76,28 @@ The guest uses the real checkout UI. The same rules are automated on the API by 
 
 ## Run log
 
-Fill after #157 is merged and the APIs are on `dev`. One line per test case: result (Pass, Fail, Blocked), date, browser, width, bug number or request id of the failure.
+One line per test case: result (Pass, Fail, Blocked, Not run), date, browser, width, bug number or request id of the failure.
+
+**Run 1:** 25 Nov 2026, `dev` at d8bea52 (checkout #208, cafés #223, time slots #224 are merged). Browser: built-in Chromium browser, width about 470 px (Chrome only). API checks with `fetch` on `localhost:8080`. Only the cases below were run. All other cases of this file are **Not run** yet.
 
 | ID | Result | Date | Browser | Width | Bug / request id |
 |---|---|---|---|---|---|
-| | | | | | |
+| TC-56-02 | Pass | 25 Nov | Chromium | ~470 | |
+| TC-56-04 | Pass | 25 Nov | Chromium | ~470 | order WR-17YQPH3V (pickup, café 2) |
+| TC-56-06 | Pass | 25 Nov | Chromium | ~470 | order WR-YEQTQPQH (delivery, zone 2, fee 15.00) |
+| TC-56-10 | Pass | 25 Nov | Chromium | ~470 | UZB only on the page; API for all 5 countries |
+| TC-56-11 | Pass | 25 Nov | Chromium | ~470 | pickup request has `deliveryZoneId` and `deliveryAddress` null |
+| TC-56-12 | Pass | 25 Nov | Chromium | ~470 | fees 20.00, 30.00, 15.00; Total 91.30, 101.30, 86.30 |
+| TC-56-15 | Pass | 25 Nov | Chromium | ~470 | slots reload when the café or the zone changes |
+| TC-56-16 | Pass | 25 Nov | Chromium | ~470 | number, status, date, slot, café and totals shown |
+| TC-56-17 | Pass | 25 Nov | Chromium | ~470 | delivery totals equal the quote. The zone name is not shown, see Notes |
+| TC-56-19 | Pass | 25 Nov | Chromium | ~470 | the cart is empty after a successful order |
+| TC-56-25 | Pass | 25 Nov | Chromium | ~470 | slot filled from the API; message shown, list reloaded, slot cleared, form data kept. The message is shown 3 times, see Notes |
 
 ## Notes
 
+- Run 1 (25 Nov): when the slot is full (TC-56-25) the text "That time slot just filled up. Choose another available time." is shown 3 times (banner, slot field and summary). Low, not a blocker.
+- Run 1 (25 Nov): the success page of a delivery order shows the address but not the zone name or the café. The API answer has them. Open question for Komronkhon: is this in Figma?
 - Lower case email is not visible on the UI. It is checked in the database in TC-57-18 and in the API tests (#164).
 - Out of scope here: API rules and error codes (Khumoyunmirzo, #164), pricing matrix (#162), pickup, zones and slots in detail (#167), validation rules (#166).
 - TC-56-18 (F5 on the success page): the team agreed with the expected result as written.

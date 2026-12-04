@@ -17,7 +17,7 @@ The matrix checks every country at every discount range, for pickup and for deli
 - Seed prices for the carts come from `GET /api/v1/products?country=...` (dish without modifiers, Tuna nigiri is out of stock and not used).
 - How to build a cart: add the dishes in the "Cart" column with the quantities, open Cart, then Checkout. Choose Pickup, or Delivery with the zone with fee 20.00.
 - Firecracker udon and Miso mushroom rice must have a size. Use the first size, Regular (price +0.00). It is selected by default in the product window. In the quote API send `modifierIds` with it (udon `[1]`, miso rice `[5]`). Without it the API answers 400 `INVALID_MODIFIER`.
-- How to read the page: every amount has 2 decimals and the currency code of the country, for example `UZS 446.20`.
+- How to read the page: every amount has 2 decimals and the sign of the currency of the country, for example `2 190,00 ₸` in Kazakh (sum has no sign: `55 000,00 soʻm` in Uzbek).
 - If a number is different: write the actual numbers and the request id of the answer (`X-Request-Id` of the quote or the order, from Wednesday) in the Actual column, and open a bug under #55 (severity, steps, expected, actual, request id).
 
 ## Matrix: every country × range × pickup and delivery
@@ -139,7 +139,7 @@ The VAT rounding (for example UZB 10.30 → VAT 1.545 → 1.55) needs prices tha
 | TC-55-X02 | Change country with the same dishes | Fill a cart. Change the country in the header 5 times. | Prices, VAT rate, currency, discount and total are recalculated each time and match the matrix row of that country. No old number stays on the page. |
 | TC-55-X03 | Change scenario | Choose Pickup, then Delivery, then Pickup. | Only the Delivery fee line and the Total change by the fee. Subtotal, VAT, Amount incl. VAT and Discount stay the same. |
 | TC-55-X04 | Change quantity near a threshold | Take a TC-55-E row. Add one dish. | The discount goes up to the next range only when Amount incl. VAT reaches the threshold. The Total is requoted. |
-| TC-55-X05 | Format | Look at 5 rows of different countries. | Every amount has exactly 2 decimals and the currency code (`UZS 446.20`). No `NaN`, no 3 decimals, no sign problems. |
+| TC-55-X05 | Format | Look at 5 rows of different countries. | Every amount has exactly 2 decimals and the sign of the currency, never its code (`₸`, `₾`, `₴`, `¥`, `£`, `$`; sum as a word). No `NaN`, no 3 decimals, no sign problems. |
 | TC-55-X06 | Layout of the totals block | Open one row per country at 320, 768 and 1200 px. | The totals block is the same as in Figma. Amounts are not cut and do not wrap badly. No horizontal scroll. |
 
 ## Run log
@@ -155,7 +155,20 @@ Run 1: Thursday 19 November 2026, `dev` at commit 1dbd839 (#206 quote totals is 
 
 - No difference in any number. The API follows the formula (VAT, discount, HALF_UP, fee added last).
 - The response has no `X-Request-Id` header yet (#152 is not on `dev`). Request ids will be written here after it is merged.
-- Still to do: the same rows on the UI (cart, checkout, success page) after #156 and #157 are merged, one row per country at 320 and 768 px, and TC-55-X01 to TC-55-X06. Fill the table below only for rows that fail.
+- The UI part and TC-55-X01 to TC-55-X06 are in Run 2 below.
+
+Run 2: Wednesday 25 November 2026, `dev` at commit d8bea52 (#156 and checkout #208 are merged, #152 is on `dev`). Run on the UI in the built-in Chromium browser, with the numbers compared to `POST /api/v1/cart/quote` of the same cart. The UI was run for one dish (1 × Salmon avocado roll, then more) in every country, not for all 88 rows.
+
+| ID | Result | What was checked |
+|---|---|---|
+| TC-55-X01 | Pass | Cart, checkout and success page show the same totals (UZB 71.30 pickup; delivery order 86.30 with the fee 15.00). The numbers equal the quote. |
+| TC-55-X02 | Pass | Country changed UZB, KAZ, GEO, UKR, CHN with the same dish: price, VAT rate (15, 20, 12, 8, 18), currency and Total are recalculated and equal the quote. UZB 71.30, KAZ 80.40, GEO 65.52, UKR 58.86, CHN 82.01. No old number stays. |
+| TC-55-X03 | Pass | Pickup to Delivery: only Delivery fee and Total change. UZB 20.00 (91.30), KAZ 30.00 (110.40), GEO 20.00 (85.52), UKR 20.00 (78.86), CHN 20.00 (102.01). Subtotal, VAT, Amount incl. VAT and Discount stay the same. The first zone on the page is the first by name, so its fee is not always 20.00 (KAZ is Alatau, 30.00). |
+| TC-55-X04 | Pass | CHN, 1 to 7 dishes in the cart: discount 0 %, then 3 % from 2 dishes (164.02), and 5 % only at 7 dishes, where Amount incl. VAT is 574.07 (492.06 is still 3 %). Every row equals the quote. |
+| TC-55-X05 | Pass | All amounts have 2 decimals and the currency code. The discount is shown with a minus sign (`-CNY 28.70`). No NaN. |
+| TC-55-X06 | Partly | No horizontal scroll and no cut text at 320, 768 and 1200 px (cart and checkout). The match with Figma was not compared. |
+
+- Not run in Run 2: the matrix rows of the other ranges on the UI (only the "below 100" range and the 100 to 500 range for CHN), and the success page for the other countries.
 
 | ID | Expected | Actual | Request id | Bug |
 |---|---|---|---|---|

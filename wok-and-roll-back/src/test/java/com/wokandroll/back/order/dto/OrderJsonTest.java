@@ -49,7 +49,8 @@ class OrderJsonTest {
             new BigDecimal("3.00"),
             new BigDecimal("5.87"),
             new BigDecimal("0.00"),
-            new BigDecimal("189.63"));
+            new BigDecimal("189.63"),
+            new OrderResponse.PaymentSummary("UNPAID", null, null, null));
 
     JsonNode json = mapper.valueToTree(response);
 

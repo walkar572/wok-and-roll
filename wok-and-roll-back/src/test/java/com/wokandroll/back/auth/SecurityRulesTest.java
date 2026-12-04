@@ -23,11 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Checks the access rules (api-contract.md section 8, one test per row) on fake endpoints with the
- * real paths, so the test does not depend on which feature controllers are already merged.
+ * real paths, so the test does not depend on which feature controllers are already merged. Every
+ * cell of the table is covered: guest and the 4 roles for each endpoint group.
  */
 @WebMvcTest(controllers = SecurityRulesTest.ProbeController.class)
 @Import({SecurityConfig.class, SecurityRulesTest.ProbeController.class})
 class SecurityRulesTest {
+
+  private static final String[] ROLES = {"CUSTOMER", "STAFF", "VIEWER", "ADMIN"};
 
   @RestController
   static class ProbeController {
@@ -37,8 +40,10 @@ class SecurityRulesTest {
       "/api/v1/categories",
       "/api/v1/products",
       "/api/v1/products/{id}",
+      "/api/v1/cafes",
       "/api/v1/delivery-zones",
       "/api/v1/time-slots",
+      "/api/v1/assistant",
       "/api/v1/me",
       "/api/v1/me/orders",
       "/api/v1/staff/orders",
@@ -53,6 +58,8 @@ class SecurityRulesTest {
       "/api/v1/cart/quote",
       "/api/v1/orders",
       "/api/v1/bookings",
+      "/api/v1/assistant/chat",
+      "/api/v1/orders/{number}/payment",
       "/api/v1/auth/login",
       "/api/v1/auth/register"
     })
@@ -60,6 +67,28 @@ class SecurityRulesTest {
       return "ok";
     }
   }
+
+  /** Every public GET of the guest flow (contract section 8, first row). */
+  private static final String[] PUBLIC_GETS = {
+    "/api/health",
+    "/api/v1/countries",
+    "/api/v1/categories?country=UZB",
+    "/api/v1/products?country=UZB",
+    "/api/v1/products/5?country=UZB",
+    "/api/v1/cafes?country=UZB",
+    "/api/v1/delivery-zones?country=UZB",
+    "/api/v1/time-slots?cafeId=1&date=2026-11-20",
+    "/api/v1/assistant"
+  };
+
+  /** Every public POST of the guest flow. */
+  private static final String[] PUBLIC_POSTS = {
+    "/api/v1/cart/quote",
+    "/api/v1/orders",
+    "/api/v1/bookings",
+    "/api/v1/assistant/chat",
+    "/api/v1/orders/WR-7K3M9Q2X/payment"
+  };
 
   @Autowired private MockMvc mvc;
   @Autowired private JwtService jwt;
@@ -73,28 +102,30 @@ class SecurityRulesTest {
 
   @Test
   void guestFlowWorksWithoutToken() throws Exception {
-    for (String path :
-        new String[] {
-          "/api/health",
-          "/api/v1/countries",
-          "/api/v1/categories?country=UZB",
-          "/api/v1/products?country=UZB",
-          "/api/v1/products/5?country=UZB",
-          "/api/v1/delivery-zones?country=UZB",
-          "/api/v1/time-slots?cafeId=1&date=2026-11-20"
-        }) {
+    for (String path : PUBLIC_GETS) {
       mvc.perform(get(path)).andExpect(status().isOk());
     }
-    for (String path : new String[] {"/api/v1/cart/quote", "/api/v1/orders", "/api/v1/bookings"}) {
+    for (String path : PUBLIC_POSTS) {
       mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{}"))
           .andExpect(status().isOk());
     }
   }
 
   @Test
-  void guestFlowAlsoWorksWithAValidToken() throws Exception {
-    mvc.perform(get("/api/v1/countries").header("Authorization", bearer("CUSTOMER")))
-        .andExpect(status().isOk());
+  void guestFlowAlsoWorksWithAValidTokenOfEveryRole() throws Exception {
+    for (String role : ROLES) {
+      for (String path : PUBLIC_GETS) {
+        mvc.perform(get(path).header("Authorization", bearer(role))).andExpect(status().isOk());
+      }
+      for (String path : PUBLIC_POSTS) {
+        mvc.perform(
+                post(path)
+                    .header("Authorization", bearer(role))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{}"))
+            .andExpect(status().isOk());
+      }
+    }
   }
 
   @Test
@@ -143,7 +174,7 @@ class SecurityRulesTest {
         .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     mvc.perform(get("/api/v1/me/orders").header("Authorization", "Bearer broken"))
         .andExpect(status().isUnauthorized());
-    for (String role : new String[] {"CUSTOMER", "STAFF", "VIEWER", "ADMIN"}) {
+    for (String role : ROLES) {
       mvc.perform(get("/api/v1/me").header("Authorization", bearer(role)))
           .andExpect(status().isOk());
     }

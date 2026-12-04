@@ -1,6 +1,6 @@
 # Test cases: checkout validation and Stage 2 regression
 
-Task #166 · Story #57 · Asif Najafov (QA Manual) · v0.3 · 22 November 2026
+Task #166 · Story #57 · Asif Najafov (QA Manual) · v0.4 · 25 November 2026
 
 Part 1 checks one case per validation rule of the checkout, with valid and invalid edge values, on the UI. Part 2 is the Stage 2 regression list (country, menu, modifiers, cart). The API side of the rules is automated by Khumoyunmirzo (#164), so API checks are added here only where his tests do not cover a rule.
 
@@ -33,8 +33,8 @@ Part 1 checks one case per validation rule of the checkout, with valid and inval
 | TC-57-04 | Name | Invalid: 1 character | Type `A`. | A text error (too short). |
 | TC-57-05 | Name | Invalid: 101 characters | Type a name of 101 characters (paste it). | A text error (too long), or the field stops at 100 characters. |
 | TC-57-06 | Name | Spaces only | Type 5 spaces. | A text error. The spaces are not accepted as a name. |
-| TC-57-07 | Name | Spaces at the ends | Type `  Aziz Karimov  `. | Accepted. The success page shows `Aziz Karimov` without extra spaces. |
-| TC-57-08 | Name | Special characters | Type `Zhānar O'Neil-Іванов`. | Accepted. The characters are shown correctly on the success page. |
+| TC-57-07 | Name | Spaces at the ends | Type `  Aziz Karimov  `. | Accepted. The request has `Aziz Karimov` without extra spaces. The success page does not show the contact name (confirmed on 25 Nov), so check the database too. |
+| TC-57-08 | Name | Special characters | Type `Zhānar O'Neil-Іванов`. | Accepted. The request and the database have the characters correctly. The success page does not show the name. |
 | TC-57-09 | Phone | Valid: 8 digits | Type `+12345678`. | Accepted. |
 | TC-57-10 | Phone | Valid: 15 digits | Type `+123456789012345`. | Accepted. |
 | TC-57-11 | Phone | Valid with spaces | Type `+998 90 123 45 67`. | Accepted. The request has `+998901234567` (no spaces). |
@@ -65,7 +65,7 @@ Part 1 checks one case per validation rule of the checkout, with valid and inval
 | TC-57-36 | Whole form | Typed values are kept | Fill the form, make one field wrong, press Place order. | The wrong field shows its error. All other values stay in their fields. |
 | TC-57-37 | Whole form | Server error next to the field | If the API sends `fields` for a field (for example `slotStart`), see it on the page. Use a full slot for the test (see `58-60-pickup-delivery-slots.md`, TC-167-36). | The text is shown next to that field. The values are kept. The focus goes to it. |
 | TC-57-38 | Quantity | Limit on the way to checkout | In the cart type 0, 1, 99, 100. Go to Checkout. | 0 and 100 are not accepted. 1 and 99 work and checkout totals are right. The details are in `54-cart-validation.md`. |
-| TC-57-39 | Security | HTML in the fields | Type `<b>x</b>` as name and `<script>alert(1)</script>` as comment. Place the order. | The text is shown as plain text on the success page. Nothing runs. No broken layout. |
+| TC-57-39 | Security | HTML in the fields | Type `<b>x</b>` as name and `<script>alert(1)</script>` as comment. Place the order. | Accepted. The text is sent and saved as plain text (check the request and the database). Nothing runs and the layout is not broken. The success page does not show the name or the comment. |
 | TC-57-40 | Screen reader | Error texts are read | With NVDA, press Place order with an empty form. | The first error and the field name are read. After a fix the change is announced. Every error text is connected to its field. |
 | TC-57-41 | Keyboard | Fix errors without the mouse | Fix every error only with Tab, Shift+Tab, Enter and arrow keys. | All fields can be reached. The focus ring is visible. The focus does not jump away while typing. |
 | TC-57-42 | Layout | Errors at 320, 768, 1200 | Open the form with all errors at the three widths. Compare with Figma "Field validation" (115:6493 / 115:7358 / 115:8223). | The same layout as in Figma. Texts are not cut. No horizontal scroll. Error text does not hide the next field. |
@@ -123,11 +123,66 @@ Run in this part (22 Nov), Pass:
 | TC-57-36 | Pass. The other values stay when one field is wrong. |
 | TC-57-26 | Pass for the pickup tab: there is no address field. |
 
-Not run yet (waits for #223 and #224, the real order): TC-57-01, 02, 07 to 11, 14, 17, 18, 21, 23, 29 to 33, 35, 37 to 43, A01 to A03 and part 2.
+Run 2 on 25 Nov, dev at d8bea52 (cafés and time slots are merged, Place order works). Browser: built-in Chromium, width about 470 px (Chrome only). Real orders were placed (UZB, 1 × Salmon avocado roll). The values were set with the browser tools (fields set by script, not typed), so the field length limits of the page are checked only by their attribute (name 100, email 254, comment 300, address 200).
+
+No case failed in run 2.
+
+| ID | Result |
+|---|---|
+| TC-57-01 | Pass. Name `Al`: the order is placed (WR-50QPWCZC). |
+| TC-57-02 | Pass. Name of 100 characters: the order is placed (WR-2905RFJ2), the database has 100 characters. |
+| TC-57-05 | Partly. 101 characters give "Enter a name from 2 to 100 characters." (value set by script). Pasting is not run. |
+| TC-57-07 | Pass. `  Zhānar O'Neil-Іванов  ` is sent without the spaces. The database has 20 characters. The success page does not show the name. |
+| TC-57-08 | Pass. The same order (WR-BSREGZ1J): the characters are saved correctly (20 characters in the database). |
+| TC-57-09, 10 | Pass. `+12345678` and `+123456789012345` are accepted. |
+| TC-57-11 | Pass. `+998 90 123 45 67` is sent as `+998901234567`. |
+| TC-57-13, 14 | Pass. 7 and 16 digits give "Enter a phone number with + and 8 to 15 digits." |
+| TC-57-17 | Pass. Empty email: the order works and the request has `contactEmail` null. |
+| TC-57-18 | Pass. `Aziz@Mail.uz` is saved as `aziz@mail.uz` (database). |
+| TC-57-19 | Pass. `aziz`, `aziz@`, `@mail.uz`, `a b@mail.uz` and `aziz@mail` each give "Enter a valid email address." No `POST /orders`. |
+| TC-57-20 | Partly. An email over 254 characters gives "Enter a valid email address." The 254 case is not run. |
+| TC-57-21 | Pass. Empty comment is sent as null. A comment of 300 characters is accepted and saved (300 in the database). |
+| TC-57-22 | Partly. 301 characters (set by script) give "Comment must be 300 characters or fewer." The page also has `maxlength` 300. |
+| TC-57-23 | Pass. Addresses of 5 and 200 characters are accepted and saved. |
+| TC-57-24, 25 | Pass. Empty, only spaces, 4 and 201 characters give "Enter an address from 5 to 200 characters." |
+| TC-57-26 | Pass. Pickup has no address field. The request has `deliveryZoneId` and `deliveryAddress` null. |
+| TC-57-32 | Pass. No slot: "Choose an available time slot." (next to the field and in the summary). |
+| TC-57-39 | Pass. Name `<b>x</b>` and comment `<script>alert(1)</script>` are accepted and saved as plain text. Nothing ran. The success page does not show them. |
+
+Run 2, second part (25 Nov, same build and browser):
+
+| ID | Result |
+|---|---|
+| TC-57-29 | Pass. The calendar allows today (25 Nov) to 2 Dec (today + 7). An order for 2 Dec was placed (WR-M97NX2Y4). |
+| TC-57-30 | Pass. Days before today and from 3 Dec are disabled in the calendar. |
+| TC-57-33 | Pass. "Past" and "Full" options are disabled. |
+| TC-57-37 | Partly. A full slot (filled from the API after the guest chose it) gives the text "That time slot just filled up. Choose another available time." next to the slot and above the form. The list reloads and the slot is cleared. The other values are kept. The focus was not checked. The text is shown 3 times. |
+| TC-57-38 | Pass. In the cart 0 and 100 give "Enter a whole number from 1 to 99." and the totals stay. 1 and 99 work (99 dishes: Total UZS 5,999.89 with discount 15 %). |
+| TC-57-41 | Partly. Tab order is logical: zone, address, date, slot, name, phone, email, comment, Place order, Back to cart. The focus ring is visible. Using the calendar and fixing errors with the keyboard only is not run. |
+| TC-57-42 | Partly. With every error shown there is no horizontal scroll and no cut text at 320, 768 and 1200 px. The error texts are readable. Figma "Field validation" was not compared. |
+| TC-57-43 | Chrome only (Firefox is not available in this run). |
+| TC-57-A02, A03 | Pass. Pickup with `deliveryZoneId` and delivery with `cafeId` give 400 with "must be empty for pickup" and "must be empty for delivery". No order is saved. |
+
+Part 2 (regression), run on 25 Nov:
+
+| ID | Result |
+|---|---|
+| TC-57-R01, R02 | Partly. The switcher is in the header on every page. The choice is saved (`selectedCountry`) and kept after a reload. Prices have 2 decimals. The cart is kept after a country change and after a reload. |
+| TC-57-R03 | Pass. Country changed on the checkout page: the café is the first café of the new country, the slot is cleared, the totals are requoted. |
+| TC-57-R04 | Partly. Categories and cards of the country, the filter "Sushi & rolls" shows 4 dishes. Tuna nigiri shows "Out of stock", and its Add button is disabled. |
+| TC-57-R07 | Pass. The product window opens, Regular is selected, the price on the button changes (UZS 48.00 to 57.00 with Extra chicken). |
+| TC-57-R08 | Partly. Prices follow the country (UZB and CHN). Extra tofu is hidden in CHN. The modifiers in the cart were not checked. Prices show as "+UZS 12.00". |
+| TC-57-R09 | Partly. Quantity 0, 1, 99 and 100, Remove and the empty cart text were run. |
+| TC-57-R11 | Pass. The cart is kept after a reload on `/cart`. |
+| TC-57-R12 | Pass. The same as TC-55-X02 (5 countries, numbers equal the quote). |
+| TC-57-R14 | Partly. Tab titles "Home / Menu / Cart / Checkout - Wok & Roll" are right. "Reports" was not checked. |
+
+Not run: TC-57-35, 40, R05, R06, R10, R13, TC-57-A01 and the earlier cases marked Not run in the first part.
 
 ## Notes
 
 - Out of scope here: totals numbers (#162), pickup, zones and slots in detail (#167), the whole order flow (#165), API rules (#164).
 - Answered by the team: the comment field stops at 300 characters and has no counter.
 - Error texts seen on dev (22 Nov): name "Enter a name from 2 to 100 characters.", phone "Enter a phone number with + and 8 to 15 digits.", email "Enter a valid email address.", address "Enter an address from 5 to 200 characters.", slot "Choose an available time slot.".
+- Run 2 (25 Nov): the success page shows the order number, status, date, slot, café or address and the totals. It does not show the contact name, the phone or the comment.
 - Minor note: in the general text above the button the errors are listed as name, phone, address, slot, but on the page the address field is above the name field.

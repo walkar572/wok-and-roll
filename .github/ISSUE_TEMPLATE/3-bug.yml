@@ -5,6 +5,11 @@ type: Bug
 labels: ["bug"]
 projects: ["ITPU-Teamwork-2026/13"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **After creating:** make this bug a sub-issue of the ticket, assign the developer who built it, and add the matching `severity:` label.
+        Critical / major → current Sprint, status **Ready**, and move the ticket back to **In progress**. Minor → **Backlog** (the ticket can still go to Done).
   - type: dropdown
     id: severity
     attributes:

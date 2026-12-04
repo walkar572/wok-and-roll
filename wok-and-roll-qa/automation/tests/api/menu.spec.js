@@ -7,6 +7,8 @@ const countries = [
   { code: 'GEO', currency: 'GEL', vatRate: 12 },
   { code: 'UKR', currency: 'UAH', vatRate: 8 },
   { code: 'CHN', currency: 'CNY', vatRate: 18 },
+  { code: 'GBR', currency: 'GBP', vatRate: 20 },
+  { code: 'USA', currency: 'USD', vatRate: 7 },
 ];
 
 const seededUdonPrices = {
@@ -15,6 +17,8 @@ const seededUdonPrices = {
   GEO: { currency: 'GEL', price: 45 },
   UKR: { currency: 'UAH', price: 42 },
   CHN: { currency: 'CNY', price: 54 },
+  GBR: { currency: 'GBP', price: 50.5 },
+  USA: { currency: 'USD', price: 53 },
 };
 
 function hasAtMostTwoDecimalPlaces(value) {
@@ -22,7 +26,7 @@ function hasAtMostTwoDecimalPlaces(value) {
 }
 
 test.describe('menu API', () => {
-  test('returns the five countries with their currency and VAT from the seed', async ({ request }) => {
+  test('returns the seven countries with their currency and VAT from the seed', async ({ request }) => {
     const response = await request.get(apiBaseUrl + '/api/v1/countries');
     expect(response.status()).toBe(200);
     const actual = await response.json();
@@ -43,9 +47,17 @@ test.describe('menu API', () => {
       expect(categoriesResponse.status(), country.code + ' categories').toBe(200);
       expect(productsResponse.status(), country.code + ' products').toBe(200);
       const categories = await categoriesResponse.json();
-      const products = await productsResponse.json();
-      expect(categories.map(({ name }) => name)).toEqual(['Sushi & rolls', 'From the wok', 'Sides']);
-      expect(products).toHaveLength(10);
+      // Products made by admin-catalog.spec.js start with 'QA '; they are test data, not the seed.
+      const products = (await productsResponse.json()).filter(({ name }) => !name.startsWith('QA '));
+      expect(categories.map(({ name }) => name)).toEqual([
+        'Sushi & rolls',
+        'Sets',
+        'From the wok',
+        'Sides',
+        'Desserts',
+        'Drinks',
+      ]);
+      expect(products).toHaveLength(31);
       for (const product of products) {
         expect(product.id).toEqual(expect.any(Number));
         expect(product.categoryId).toEqual(expect.any(Number));
@@ -88,7 +100,7 @@ test.describe('menu API', () => {
 
   test('returns the standard validation error for an unknown country', async ({ request }) => {
     for (const path of ['/api/v1/categories', '/api/v1/products']) {
-      const response = await request.get(apiBaseUrl + path, { params: { country: 'USA' } });
+      const response = await request.get(apiBaseUrl + path, { params: { country: 'ATL' } });
       expect(response.status(), path).toBe(400);
       await expect(response.json()).resolves.toMatchObject({
         code: 'VALIDATION_ERROR',

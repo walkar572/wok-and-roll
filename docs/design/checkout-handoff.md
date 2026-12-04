@@ -1,8 +1,8 @@
 # Sprint 3 checkout design handoff
 
-Owner: Komronkhon Islamov. Refs #170, #55–#62. Updated 19 Nov 2026 against docs/api-contract.md v1.1 on dev.
+Owner: Komronkhon Islamov. Refs #170, #55–#62. Updated 27 Nov 2026 against docs/api-contract.md v1.2 on dev.
 
-Design preparation and the 19 Nov screenshot review are complete. Findings are posted in PRs #207, #208, #209, #210, #211 and #212. They cover responsive layout, clipped labels, missing state captures and field-error styling. The frontend PRs track the fixes and follow-up verification.
+Checkout follow-up was checked on a local build of `dev` at 320, 768 and 1200 px after PR #208 merged on 22 Nov 2026. 320 / 768 / 1200 px: pass / pass / pass for cart-to-checkout navigation and form rendering. The form and Place order button were visible at each width, with no horizontal page overflow.
 
 ## Figma frames
 
@@ -45,7 +45,7 @@ The Outside delivery zone frames are retained as a future design reference. In A
 - During POST /orders disable Place order and retain one Idempotency-Key per unchanged attempt/retry. Send expectedTotal from the last displayed quote. Same-key replay must not duplicate an order. Do not clear the cart until 201.
 - 409 SLOT_FULL: keep inputs, clear the invalid slot, show its field error and refresh slots. 409 PRICE_CHANGED: keep inputs, fetch a new quote and require explicit confirmation of the new total. The illustrative refreshed quote is 420.00 + VAT 63.00 = 483.00, discount 14.49, fee 20.00, total 488.51. Its success receipt keeps 488.51.
 - Map all fields errors to their input or cart line, focus the first invalid field, connect aria-invalid and aria-describedby, and announce asynchronous changes. The general validation text stays directly above the submit button. A 401 clears the token and leads to login while preserving the cart. Never silently retry as a guest after an expired token.
-- Success is based on the 201 response: random WR-XXXXXXXX order number, status NEW, country/currency, date, slot start/end, scenario, café/address, delivery address where relevant and all six totals. Guest orders have no read endpoint; preserve the response for the receipt.
+- Success is based on the 201 response: random WR-XXXXXXXX order number, status NEW, country/currency, date, slot start/end, scenario and all six totals. For `DELIVERY`, show `deliveryZone.name` and `deliveryAddress`. For `PICKUP`, show the pickup café name and address. Guest orders have no read endpoint; preserve the response for the receipt.
 
 ## Responsive implementation review
 
@@ -59,5 +59,5 @@ The repository [image manifest](image-manifest.json) in `docs/design/` maps orig
 
 ## Remaining review
 
-- Recheck corrected captures in #207–#212. Verify keyboard focus, error announcements and the API flows in a running app.
+- Verify keyboard focus, error announcements and full API flows on `dev`.
 - Sprint 4 booking/login/account/admin/report implementation review stays in #196. The links for #61 and #62 are references for that work, not approval of implementation.
